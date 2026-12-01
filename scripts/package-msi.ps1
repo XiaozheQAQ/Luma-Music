@@ -1,7 +1,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.9',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.10',
     [switch]$SkipPublish,
     [switch]$SkipPrepare,
     [switch]$NoRestore,

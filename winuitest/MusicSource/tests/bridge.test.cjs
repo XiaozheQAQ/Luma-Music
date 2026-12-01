@@ -43,6 +43,19 @@ test('YRC keeps absolute word timestamps, durations, punctuation and spacing', (
   }]);
 });
 
+test('YRC restores spaces between adjacent English word segments', () => {
+  const lines = parseYrc('[1000,4000](1000,500,0)What(1500,500,0)I(2000,500,0)wanna(2500,500,0)do');
+  assert.deepEqual(lines, [{
+    timeMs: 1000, durationMs: 4000, text: 'What I wanna do',
+    words: [
+      { startMs: 1000, durationMs: 500, text: 'What' },
+      { startMs: 1500, durationMs: 500, text: ' I' },
+      { startMs: 2000, durationMs: 500, text: ' wanna' },
+      { startMs: 2500, durationMs: 500, text: ' do' },
+    ],
+  }]);
+});
+
 test('YRC skips metadata and malformed headers; unsegmented lines get no fabricated words', () => {
   const lines = parseYrc('{"t":0,"c":[{"tx":"作曲"}]}\n{"broken metadata\n[not,a,time]ignored\n[-2,10]invalid\n[9007199254740992,1]overflow\n[1000,2000]  Untimed (vocal) line  \n[4000,500](4000,500,0)好');
   assert.equal(lines.length, 2);

@@ -146,10 +146,10 @@ dotnet build .\winuitest\winuitest.csproj -p:Platform=x64 -p:MSBuildEnableWorklo
 
 ```powershell
 pwsh -File .\scripts\package-msi.ps1
-pwsh -File .\scripts\package-exe.ps1 -Version 1.0.9
+pwsh -File .\scripts\package-exe.ps1 -Version 1.0.10
 ```
 
-输出为 `artifacts/setup/LumaMusic_1.0.9_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
+输出为 `artifacts/setup/LumaMusic_1.0.10_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
 
 ### MSI 安装包
 
@@ -157,7 +157,7 @@ pwsh -File .\scripts\package-exe.ps1 -Version 1.0.9
 pwsh -File .\scripts\package-msi.ps1
 ```
 
-脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷，生成 `artifacts/msi/LumaMusic_1.0.9_x64.msi`。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
+脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷，生成 `artifacts/msi/LumaMusic_1.0.10_x64.msi`。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
 
 双击 MSI 即可安装到当前用户的 `%LOCALAPPDATA%\Programs\Luma Music`，不要求导入签名证书。安装向导支持选择目录；开始菜单提供启动与卸载入口，也可从 Windows“设置 → 应用”卸载。安装包包含 .NET、Windows App SDK、Node.js 与音源依赖；卸载保留独立存放的收藏、历史和设置。
 
