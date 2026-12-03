@@ -420,6 +420,21 @@
                 </Grid>
                 <StackPanel x:Name="PlayerTools" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Right">
                     <Border x:Name="PlayerQualityBadge" Visibility="Collapsed" Background="{ThemeResource TrialBadgeBackgroundBrush}" CornerRadius="8" Padding="8,4" VerticalAlignment="Center"><TextBlock x:Name="PlayerQuality" Text="试听" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TrialBadgeForegroundBrush}" /></Border>
+                    <Button x:Name="PlayerQualityButton" Width="64" Height="32" Padding="5,0" Style="{StaticResource PlayerIconButton}" ToolTipService.ToolTip="播放音质" AutomationProperties.Name="选择播放音质">
+                        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="PlayerQualityText" Text="无损" FontSize="11" VerticalAlignment="Center" />
+                            <controls:FilledIcon Kind="ChevronDown" FontSize="10" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <RadioMenuFlyoutItem x:Name="PlayerQualityStandardItem" Text="标准" Tag="standard" GroupName="PlaybackQuality" Click="QualityMenuItem_Click" />
+                                <RadioMenuFlyoutItem x:Name="PlayerQualityHigherItem" Text="较高" Tag="higher" GroupName="PlaybackQuality" Click="QualityMenuItem_Click" />
+                                <RadioMenuFlyoutItem x:Name="PlayerQualityExhighItem" Text="极高" Tag="exhigh" GroupName="PlaybackQuality" Click="QualityMenuItem_Click" />
+                                <RadioMenuFlyoutItem x:Name="PlayerQualityLosslessItem" Text="无损" Tag="lossless" GroupName="PlaybackQuality" Click="QualityMenuItem_Click" />
+                                <RadioMenuFlyoutItem x:Name="PlayerQualityHiresItem" Text="Hi-Res" Tag="hires" GroupName="PlaybackQuality" Click="QualityMenuItem_Click" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
                     <Button x:Name="QueueToggleButton" Visibility="Collapsed" Style="{StaticResource PlayerIconButton}" VerticalAlignment="Center" Click="ToggleQueue_Click" ToolTipService.ToolTip="待播清单" AutomationProperties.Name="显示播放队列"><controls:FilledIcon Kind="Queue" FontSize="18" /></Button>
                     <Button Style="{StaticResource PlayerIconButton}" VerticalAlignment="Center" Click="Volume_Click" ToolTipService.ToolTip="静音 / 恢复音量" AutomationProperties.Name="静音"><controls:FilledIcon x:Name="VolumeIcon" Kind="Volume" FontSize="18" Foreground="{ThemeResource LumaTextSecondaryBrush}" /></Button>
                     <Slider x:Name="VolumeSlider" Width="88" MinWidth="0" Minimum="0" Maximum="100" Value="70" StepFrequency="1" SmallChange="1" LargeChange="5" ValueChanged="VolumeSlider_ValueChanged" VerticalAlignment="Center" MinHeight="24" AutomationProperties.Name="音量" />

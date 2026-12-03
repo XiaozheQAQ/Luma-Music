@@ -34,7 +34,7 @@
 
 登录凭据使用 Windows DPAPI 按当前 Windows 用户加密，保存于 `%LOCALAPPDATA%\LumaMusic\account.dat`，不会以明文写入本机资料库、日志或命令行。下次启动先恢复账号，再解析上次歌曲；退出登录会清除本机会话。临时网络故障不会被当成凭据过期而删除已保存的登录。
 
-在设置中选择播放音质，默认请求无损；实际没有对应权限或曲目规格时回退到接口允许的音质。播放栏不显示音质文字，仅在播放试听片段时显示圆角“试听”标记。登录、退出或更改音质会重新解析当前曲目，尽量保留当前进度和播放/暂停状态。
+可在设置页或底栏选择播放音质；沉浸式歌词左侧歌曲信息的“更多”菜单中，也可通过“播放音质”二级菜单切换。默认请求无损；实际没有对应权限或曲目规格时回退到接口允许的音质。底栏保留当前音质快捷入口，播放试听片段时另显示圆角“试听”标记。登录、退出或更改音质会重新解析当前曲目，尽量保留当前进度和播放/暂停状态。
 
 歌曲右键菜单的“加入歌单”列出当前账号自己创建的歌单，“从歌单删除”仅在打开自己的歌单时提供。单首删除直接执行，多首删除需确认。批量操作按顺序提交；网络中断或部分完成时会提示刷新确认结果，不自动重试写入。本机“喜欢的歌曲”与网易云歌单分别管理。
 
@@ -146,10 +146,10 @@ dotnet build .\winuitest\winuitest.csproj -p:Platform=x64 -p:MSBuildEnableWorklo
 
 ```powershell
 pwsh -File .\scripts\package-msi.ps1
-pwsh -File .\scripts\package-exe.ps1 -Version 1.0.9
+pwsh -File .\scripts\package-exe.ps1 -Version 1.0.10
 ```
 
-输出为 `artifacts/setup/LumaMusic_1.0.9_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
+输出为 `artifacts/setup/LumaMusic_1.0.10_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
 
 ### MSI 安装包
 
@@ -157,7 +157,14 @@ pwsh -File .\scripts\package-exe.ps1 -Version 1.0.9
 pwsh -File .\scripts\package-msi.ps1
 ```
 
-脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷，生成 `artifacts/msi/LumaMusic_1.0.9_x64.msi`。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
+脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷，生成 `artifacts/msi/LumaMusic_1.0.10_x64.msi`。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
+
+可用 `-OutputPath` 将 MSI 输出到工作区之外；`-TestRootPath` 可将安装测试目录和日志放在指定磁盘，测试 MSI 会在验证后自动卸载：
+
+```powershell
+pwsh -File .\scripts\package-msi.ps1 -OutputPath 'F:\LumaMusic-MSI-Test\artifacts\msi'
+pwsh -File .\scripts\test-msi.ps1 -PackagePath 'F:\LumaMusic-MSI-Test\artifacts\msi\LumaMusic_1.0.10_x64.msi' -TestRootPath 'F:\LumaMusic-MSI-Test\install-test' -RunInstallation
+```
 
 双击 MSI 即可安装到当前用户的 `%LOCALAPPDATA%\Programs\Luma Music`，不要求导入签名证书。安装向导支持选择目录；开始菜单提供启动与卸载入口，也可从 Windows“设置 → 应用”卸载。安装包包含 .NET、Windows App SDK、Node.js 与音源依赖；卸载保留独立存放的收藏、历史和设置。
 

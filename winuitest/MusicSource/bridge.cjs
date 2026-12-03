@@ -161,7 +161,7 @@ function parseYrc(yrc = '') {
     if (![timeMs, durationMs, timeMs + durationMs].every(Number.isSafeInteger)) continue;
     const content = header[3];
     const markers = [...content.matchAll(/\((\d+),(\d+),(-?\d+)\)/g)];
-    const text = content.replace(/\((\d+),(\d+),(-?\d+)\)/g, '');
+    let text = content.replace(/\((\d+),(\d+),(-?\d+)\)/g, '');
     const prefix = content.slice(0, markers[0]?.index ?? content.length);
     let words = [];
     // Untimed text is kept as a normal line; never divide its duration into invented words.
@@ -173,11 +173,23 @@ function parseYrc(yrc = '') {
       }));
       if (!words.every(word => Number.isSafeInteger(word.startMs) && Number.isSafeInteger(word.durationMs) &&
         Number.isSafeInteger(word.startMs + word.durationMs))) words = [];
-      else words = words.filter(word => word.text.length > 0);
+      else {
+        words = addYrcWordSpacing(words.filter(word => word.text.length > 0));
+        text = words.map(word => word.text).join('');
+      }
     }
     result.push({ timeMs, durationMs, text, words });
   }
   return preserveExplicitGaps(result);
+}
+
+function addYrcWordSpacing(words) {
+  return words.map((word, index) => {
+    if (index === 0 || /\s$/.test(words[index - 1].text) || /^\s/.test(word.text)) return word;
+    const previous = words[index - 1].text;
+    if (!/[A-Za-z0-9]$/.test(previous) || !/^[A-Za-z0-9]/.test(word.text)) return word;
+    return { ...word, text: ` ${word.text}` };
+  });
 }
 
 function addLyricCompanions(lines, body, useYrc = false) {

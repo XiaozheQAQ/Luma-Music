@@ -134,6 +134,7 @@ public sealed partial class MainWindow : Window
         NowPlaying.ArtistRequested += async (_, anchor) => await OpenCurrentTrackArtistAsync(anchor);
         NowPlaying.CopyTrackLinkRequested += async (_, _) => { if (_player.CurrentTrack is Track track) await CopyTrackLinksAsync(new[] { track }); };
         NowPlaying.RepeatRequested += (_, _) => Repeat_Click(RepeatButton, new RoutedEventArgs());
+        NowPlaying.PlaybackQualityRequested += NowPlaying_PlaybackQualityRequested;
         InitializeArtistUi();
         InitializePlayerLinks();
         InitializeTrackLocating();
@@ -611,6 +612,7 @@ public sealed partial class MainWindow : Window
         NowPlaying.UpdatePlayback(_player.CurrentTrack, _player.IsPlaying, _player.IsLoading, _player.Position, _player.Duration,
             _player.IsPreview, _player.CurrentTrack is Track track && _library.IsFavorite(track.Id), _player.Volume,
             _player.LyricOffset.TotalSeconds, _library.GetLyricOffsetMs(_player.CurrentTrack?.Id ?? 0));
+        NowPlaying.UpdatePlaybackQuality(_library.PlaybackQuality);
     }
     private void OpenNowPlaying()
     {
