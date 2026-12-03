@@ -13,6 +13,8 @@ internal static class LibraryChecks
             var library = new LibraryStore(directory);
             var first = new Track { Id = 1, Title = "测试", DurationMs = 125000 };
             Program.Check(library.PlaybackQuality == AudioQuality.Default, "New libraries must use the default quality.");
+            Program.Check(AudioQuality.DisplayName("hires") == "Hi-Res" && AudioQuality.DisplayName("invalid") == "无损",
+                "Playback quality labels must reflect normalized quality values.");
             Program.Check(library.AudioOutputDeviceId == string.Empty, "New libraries must follow the system audio output.");
             Program.Check(library.Theme == ThemePreference.System && library.LastSession.CurrentTrack is null && library.LastSession.Queue.Count == 0,
                 "A new library must follow the system theme and have no restored song.");

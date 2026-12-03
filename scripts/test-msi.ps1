@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$PackagePath,
+    [string]$TestRootPath,
     [switch]$RunInstallation,
     [switch]$RecoverPreviousTest
 )
@@ -45,10 +46,11 @@ namespace LumaMsiChecks {
 $repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 if (-not $PackagePath) { $PackagePath = Join-Path $repoRoot 'artifacts\msi\LumaMusic_1.0.10_x64.msi' }
 $PackagePath = (Resolve-Path -LiteralPath $PackagePath).Path
-$workPath = Join-Path $repoRoot '.build\msi'
-$targetPath = [IO.Path]::GetFullPath((Join-Path $repoRoot '.build\msi-smoke-target'))
+$customTestRoot = -not [string]::IsNullOrWhiteSpace($TestRootPath)
+$workPath = if ($customTestRoot) { [IO.Path]::GetFullPath($TestRootPath) } else { Join-Path $repoRoot '.build\msi' }
+$targetPath = if ($customTestRoot) { Join-Path $workPath 'installed' } else { [IO.Path]::GetFullPath((Join-Path $repoRoot '.build\msi-smoke-target')) }
 $startMenuPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'Luma Music'
-$reportPath = Join-Path $repoRoot 'artifacts\msi\installation-test.json'
+$reportPath = Join-Path (Split-Path -Parent $PackagePath) 'installation-test.json'
 New-Item -ItemType Directory -Path $workPath -Force | Out-Null
 
 function Read-MsiRows($Database, [string]$Sql, [int]$Columns) {
@@ -87,6 +89,7 @@ if (-not $RunInstallation) { [pscustomobject]$summary; return }
 $registryPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$($properties.ProductCode)"
 $registered = @([LumaMsiChecks.Native]::RelatedProducts($properties.UpgradeCode))
 if ($registered.Count) { throw '此用户已安装 Luma Music MSI；停止隔离测试，以免触发升级或改变现有安装。' }
+if ($customTestRoot -and (Get-Item -LiteralPath $workPath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw '隔离测试根目录不能是重解析点。' }
 if (Test-Path -LiteralPath $targetPath) {
     if ((Get-Item -LiteralPath $targetPath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw '隔离目标不能是重解析点。' }
     if (Get-ChildItem -LiteralPath $targetPath -Force -Recurse | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | Select-Object -First 1) { throw '隔离目标内含重解析点，停止测试。' }
@@ -103,7 +106,7 @@ if ((Test-Path -LiteralPath $targetPath) -and @(Get-ChildItem -LiteralPath $targ
     }
 }
 if ((Test-Path -LiteralPath $startMenuPath) -and @(Get-ChildItem -LiteralPath $startMenuPath -Force).Count) { throw '开始菜单已有 Luma Music 文件，已停止；不会覆盖既有快捷方式。' }
-if (-not $targetPath.StartsWith($repoRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw '隔离测试目标越出工作区。' }
+if (-not $customTestRoot -and -not $targetPath.StartsWith($repoRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw '隔离测试目标越出工作区。' }
 $installLog = Join-Path $workPath 'install-smoke.log'
 $uninstallLog = Join-Path $workPath 'uninstall-smoke.log'
 $installed = $false

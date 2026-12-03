@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.10',
+    [string]$OutputPath,
     [switch]$SkipPublish,
     [switch]$SkipPrepare,
     [switch]$NoRestore,
@@ -11,7 +12,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 $publishPath = Join-Path $repoRoot 'artifacts\win-x64\publish'
-$outputPath = Join-Path $repoRoot 'artifacts\msi'
+$outputPath = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $repoRoot 'artifacts\msi' }
 $workPath = Join-Path $repoRoot '.build\msi'
 $toolManifest = Join-Path $repoRoot '.config\dotnet-tools.json'
 New-Item -ItemType Directory -Path $outputPath, $workPath -Force | Out-Null

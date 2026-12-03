@@ -46,9 +46,9 @@ public sealed partial class MainWindow
         var ownsInstance = false;
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(40));
 
-        void Assert(bool condition)
+        void Assert(bool condition, string message = "Native UI assertion failed.")
         {
-            if (!condition) throw new InvalidOperationException("Native UI assertion failed.");
+            if (!condition) throw new InvalidOperationException(message);
         }
 
         async Task WaitAsync(Func<bool> predicate, int timeoutMs = 2000)
@@ -339,6 +339,28 @@ public sealed partial class MainWindow
             await WaitAsync(() => _immersiveOpen && NowPlaying.Visibility == Visibility.Visible);
             Assert(_page == "discover" && ReferenceEquals(MainNavigation.SelectedItem, DiscoverNav));
             Assert(_player.CurrentTrack?.Id == current.Id && !_player.IsPlaying);
+            checks.Add(step);
+            step = "playback-quality-selectors";
+            var optionsButton = NowPlaying.FindName("OptionsButton") as Button;
+            Assert(optionsButton?.Flyout is Flyout,
+                $"Lyrics options flyout was not found; button={optionsButton is not null}, flyout={optionsButton?.Flyout?.GetType().Name ?? "none"}.");
+            var optionsFlyout = (Flyout)optionsButton!.Flyout;
+            var lyricsQualityButton = Find<Button>((DependencyObject)optionsFlyout.Content,
+                button => button.Name == "QualityMenuButton");
+            var bottomQualityItems = ((MenuFlyout)PlayerQualityButton.Flyout).Items.OfType<RadioMenuFlyoutItem>().ToArray();
+            Assert(lyricsQualityButton is not null, "Lyrics quality button was not found.");
+            Assert(PlayerQualityButton.Visibility == Visibility.Visible,
+                $"Bottom quality button visibility was {PlayerQualityButton.Visibility}.");
+            var lyricsQualityItems = ((MenuFlyout)lyricsQualityButton!.Flyout).Items.OfType<RadioMenuFlyoutItem>().ToArray();
+            Assert(bottomQualityItems.Length == 5, $"Bottom quality item count was {bottomQualityItems.Length}.");
+            Assert(lyricsQualityItems.Length == 5, $"Lyrics quality item count was {lyricsQualityItems.Length}.");
+            var savedQuality = _library.PlaybackQuality;
+            await SetPlaybackQualityAsync("higher");
+            Assert(_library.PlaybackQuality == "higher" && _client.PreferredQuality == "higher"
+                && PlayerQualityText.Text == "较高" && QualitySelector.SelectedItem is ComboBoxItem { Tag: "higher" }
+                && lyricsQualityItems.Single(item => Equals(item.Tag, "higher")).IsChecked);
+            await SetPlaybackQualityAsync(savedQuality);
+            await WaitAsync(() => !_player.IsLoading);
             checks.Add(step);
             await Task.Delay(650, budget.Token);
             step = "windowed-caption-reservation";

@@ -98,7 +98,28 @@ public sealed partial class NowPlayingView : UserControl
     public event EventHandler<double>? LyricSeekRequested;
     public event EventHandler<double>? VolumeRequested;
     public event EventHandler<int>? LyricCorrectionRequested;
+    public event EventHandler<string>? PlaybackQualityRequested;
     public FrameworkElement TitleBarRegion => HeaderDragArea;
+
+    public void UpdatePlaybackQuality(string quality)
+    {
+        quality = AudioQuality.Normalize(quality);
+        QualityValue.Text = AudioQuality.DisplayName(quality);
+        SetQualityChecked(QualityStandardItem, quality);
+        SetQualityChecked(QualityHigherItem, quality);
+        SetQualityChecked(QualityExhighItem, quality);
+        SetQualityChecked(QualityLosslessItem, quality);
+        SetQualityChecked(QualityHiresItem, quality);
+    }
+
+    private static void SetQualityChecked(RadioMenuFlyoutItem item, string quality) =>
+        item.IsChecked = string.Equals(item.Tag as string, quality, StringComparison.Ordinal);
+
+    private void QualityMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string quality })
+            PlaybackQualityRequested?.Invoke(this, AudioQuality.Normalize(quality));
+    }
 
     public void UpdatePlayback(Track? track, bool isPlaying, bool isLoading, TimeSpan position, TimeSpan duration,
         bool isPreview, bool isFavorite, double volume, double lyricOffsetSeconds = 0, int lyricCorrectionMs = 0)
