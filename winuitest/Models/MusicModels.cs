@@ -242,4 +242,14 @@ public static class AudioQuality
         "standard" or "higher" or "exhigh" or "lossless" or "hires" => value,
         _ => Default
     };
+
+    public static string DisplayName(string? value) => Normalize(value) switch
+    {
+        "standard" => "标准",
+        "higher" => "较高",
+        "exhigh" => "极高",
+        "lossless" => "无损",
+        "hires" => "Hi-Res",
+        _ => "无损"
+    };
 }

@@ -235,7 +235,7 @@ public sealed partial class LoadingSkeleton : UserControl
         animation.Duration = TimeSpan.FromMilliseconds(2400);
         animation.IterationBehavior = AnimationIterationBehavior.Forever;
         animation.StopBehavior = AnimationStopBehavior.LeaveCurrentValue;
-        var easing = visual.Compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0), new Vector2(0.6f, 1));
+        using var easing = visual.Compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0), new Vector2(0.6f, 1));
         animation.InsertKeyFrame(0, 0.65f);
         animation.InsertKeyFrame(0.5f, 1, easing);
         animation.InsertKeyFrame(1, 0.65f, easing);

@@ -13,7 +13,11 @@ internal static class LibraryChecks
             var library = new LibraryStore(directory);
             var first = new Track { Id = 1, Title = "测试", DurationMs = 125000 };
             Program.Check(library.PlaybackQuality == AudioQuality.Default, "New libraries must use the default quality.");
+            Program.Check(AudioQuality.DisplayName("hires") == "Hi-Res" && AudioQuality.DisplayName("invalid") == "无损",
+                "Playback quality labels must reflect normalized quality values.");
             Program.Check(library.AudioOutputDeviceId == string.Empty, "New libraries must follow the system audio output.");
+            Program.Check(library.ShowLyricTranslation && library.ShowLyricRomanization,
+                "New libraries must display translated and romanized lyrics by default.");
             Program.Check(library.Theme == ThemePreference.System && library.LastSession.CurrentTrack is null && library.LastSession.Queue.Count == 0,
                 "A new library must follow the system theme and have no restored song.");
             Program.Check(first.DisplayDuration == "2:05", "Duration formatting failed.");
@@ -27,6 +31,8 @@ internal static class LibraryChecks
             library.Repeat = RepeatMode.All;
             library.PlaybackQuality = "hires";
             library.AudioOutputDeviceId = "{0.0.0.00000000}.fixture-speakers";
+            library.ShowLyricTranslation = false;
+            library.ShowLyricRomanization = false;
             var reloaded = new LibraryStore(directory);
             Program.Check(reloaded.Favorites.Count == 1 && reloaded.IsFavorite(1),
                 $"Favorite was not persisted at {directory}. Save: {library.LastSaveError ?? "succeeded"}; reload: {reloaded.LastSaveError ?? "succeeded"}.");
@@ -34,6 +40,8 @@ internal static class LibraryChecks
             Program.Check(reloaded.Volume == 0.32 && reloaded.Shuffle && reloaded.Repeat == RepeatMode.All, "Playback preferences were not persisted.");
             Program.Check(reloaded.PlaybackQuality == "hires", "Quality preference was not persisted.");
             Program.Check(reloaded.AudioOutputDeviceId == "{0.0.0.00000000}.fixture-speakers", "Audio routing preference was not persisted.");
+            Program.Check(!reloaded.ShowLyricTranslation && !reloaded.ShowLyricRomanization,
+                "Lyric display preferences were not persisted.");
             reloaded.AudioOutputDeviceId = string.Empty;
             Program.Check(new LibraryStore(directory).AudioOutputDeviceId == string.Empty, "System-default audio output was not persisted.");
             reloaded.PlaybackQuality = "invalid-quality";
@@ -77,6 +85,8 @@ internal static class LibraryChecks
             Program.Check(invalid.Volume == 1 && invalid.Repeat == RepeatMode.Off && invalid.Recent.Count == 0, "Invalid persisted values were not normalized.");
             Program.Check(invalid.Theme == ThemePreference.System && invalid.LastSession.PositionMs == 0, "Invalid theme or null session was not normalized.");
             Program.Check(invalid.AudioOutputDeviceId == string.Empty, "Null audio output must fall back to the system default.");
+            Program.Check(invalid.ShowLyricTranslation && invalid.ShowLyricRomanization,
+                "Libraries without lyric display settings must retain the default visibility.");
             Program.Check(invalid.AccentColor == "", "An invalid persisted accent must use the built-in palette.");
             File.WriteAllText(statePath, "{\"LastSession\":{\"CurrentTrack\":{\"Id\":2,\"DurationMs\":10000},\"Queue\":[null,{\"Id\":-1},{\"Id\":3},{\"Id\":3}],\"PositionMs\":999999}}");
             var clamped = new LibraryStore(directory).LastSession;

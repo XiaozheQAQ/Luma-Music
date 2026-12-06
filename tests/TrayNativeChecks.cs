@@ -197,6 +197,7 @@ public sealed partial class MainWindow
             {
                 _tray!.ShowMenu();
                 Assert(await completed.Task.WaitAsync(budget.Token) && !timerError && !_tray.IsMenuOpen);
+                Assert(_tray.LastMenuRounded || TrayMenuAppearance.IsHighContrast);
                 AssertHealthy();
             }
             finally
@@ -207,7 +208,7 @@ public sealed partial class MainWindow
                     step, deactivate, observed, actionSent, fallback, timerError, ownerWasForeground,
                     elapsedMs = elapsed.ElapsedMilliseconds,
                     stage = _tray?.LastMenuStage, foregroundAccepted = _tray?.LastMenuForegroundAccepted,
-                    ownerVisible = _tray?.LastMenuOwnerVisible, trayError
+                    ownerVisible = _tray?.LastMenuOwnerVisible, rounded = _tray?.LastMenuRounded, trayError
                 });
                 _tray?.DismissMenu();
             }

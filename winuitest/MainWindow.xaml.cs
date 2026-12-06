@@ -134,6 +134,9 @@ public sealed partial class MainWindow : Window
         NowPlaying.ArtistRequested += async (_, anchor) => await OpenCurrentTrackArtistAsync(anchor);
         NowPlaying.CopyTrackLinkRequested += async (_, _) => { if (_player.CurrentTrack is Track track) await CopyTrackLinksAsync(new[] { track }); };
         NowPlaying.RepeatRequested += (_, _) => Repeat_Click(RepeatButton, new RoutedEventArgs());
+        NowPlaying.PlaybackQualityRequested += NowPlaying_PlaybackQualityRequested;
+        NowPlaying.LyricsDisplayOptionsChanged += NowPlaying_LyricsDisplayOptionsChanged;
+        InitializeSettingsPreferences();
         InitializeArtistUi();
         InitializePlayerLinks();
         InitializeTrackLocating();
@@ -557,6 +560,11 @@ public sealed partial class MainWindow : Window
         if (_player is null) return;
         _player.Volume = e.NewValue / 100;
         _library.Volume = _player.Volume;
+        if (_settingsReady)
+        {
+            SettingsVolumeSlider.Value = e.NewValue;
+            SettingsVolumeValue.Text = $"{e.NewValue:0}%";
+        }
         VolumeIcon.Glyph = e.NewValue <= 0 ? FilledIcons.VolumeMute : FilledIcons.Volume;
     }
     private void Volume_Click(object sender, RoutedEventArgs e)
@@ -611,6 +619,7 @@ public sealed partial class MainWindow : Window
         NowPlaying.UpdatePlayback(_player.CurrentTrack, _player.IsPlaying, _player.IsLoading, _player.Position, _player.Duration,
             _player.IsPreview, _player.CurrentTrack is Track track && _library.IsFavorite(track.Id), _player.Volume,
             _player.LyricOffset.TotalSeconds, _library.GetLyricOffsetMs(_player.CurrentTrack?.Id ?? 0));
+        NowPlaying.UpdatePlaybackQuality(_library.PlaybackQuality);
     }
     private void OpenNowPlaying()
     {

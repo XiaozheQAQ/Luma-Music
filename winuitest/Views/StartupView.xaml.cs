@@ -82,7 +82,7 @@ public sealed partial class StartupView : UserControl
         var logo = ElementCompositionPreview.GetElementVisual(LogoMotion);
         logo.CenterPoint = new Vector3(52, 52, 0);
         var compositor = logo.Compositor;
-        var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0), new Vector2(0.6f, 1));
+        using var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0), new Vector2(0.6f, 1));
 
         using var breathing = compositor.CreateVector3KeyFrameAnimation();
         breathing.Duration = TimeSpan.FromMilliseconds(2600);

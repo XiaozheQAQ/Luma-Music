@@ -125,7 +125,7 @@ public sealed class MotionCoordinator : IDisposable
         animation.StopBehavior = AnimationStopBehavior.LeaveCurrentValue;
         animation.InsertExpressionKeyFrame(0, "this.StartingValue");
         var scale = pressed ? new Vector3(state.OriginalScale.X * 0.975f, state.OriginalScale.Y * 0.975f, state.OriginalScale.Z) : state.OriginalScale;
-        var easing = state.Visual.Compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0), new Vector2(0.2f, 1));
+        using var easing = state.Visual.Compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0), new Vector2(0.2f, 1));
         animation.InsertKeyFrame(1, scale, easing);
         state.Visual.StartAnimation("Scale", animation);
     }
@@ -233,7 +233,7 @@ public sealed class MotionCoordinator : IDisposable
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         state.Completion = completion;
         var compositor = state.Visual.Compositor;
-        var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0), new Vector2(0.15f, 1));
+        using var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0), new Vector2(0.15f, 1));
         var duration = TimeSpan.FromMilliseconds(Math.Clamp(durationMs, 120, 900));
         using var opacity = compositor.CreateScalarKeyFrameAnimation();
         opacity.Duration = duration;

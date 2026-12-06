@@ -46,9 +46,9 @@ public sealed partial class MainWindow
         var ownsInstance = false;
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(40));
 
-        void Assert(bool condition)
+        void Assert(bool condition, string message = "Native UI assertion failed.")
         {
-            if (!condition) throw new InvalidOperationException("Native UI assertion failed.");
+            if (!condition) throw new InvalidOperationException(message);
         }
 
         async Task WaitAsync(Func<bool> predicate, int timeoutMs = 2000)
@@ -339,6 +339,64 @@ public sealed partial class MainWindow
             await WaitAsync(() => _immersiveOpen && NowPlaying.Visibility == Visibility.Visible);
             Assert(_page == "discover" && ReferenceEquals(MainNavigation.SelectedItem, DiscoverNav));
             Assert(_player.CurrentTrack?.Id == current.Id && !_player.IsPlaying);
+            checks.Add(step);
+            step = "playback-quality-selectors";
+            var optionsButton = NowPlaying.FindName("OptionsButton") as Button;
+            Assert(optionsButton?.Flyout is Flyout,
+                $"Lyrics options flyout was not found; button={optionsButton is not null}, flyout={optionsButton?.Flyout?.GetType().Name ?? "none"}.");
+            var optionsFlyout = (Flyout)optionsButton!.Flyout;
+            var lyricsQualityButton = Find<Button>((DependencyObject)optionsFlyout.Content,
+                button => button.Name == "QualityMenuButton");
+            var bottomQualityItems = ((MenuFlyout)PlayerQualityButton.Flyout).Items.OfType<RadioMenuFlyoutItem>().ToArray();
+            Assert(lyricsQualityButton is not null, "Lyrics quality button was not found.");
+            Assert(PlayerQualityButton.Visibility == Visibility.Visible,
+                $"Bottom quality button visibility was {PlayerQualityButton.Visibility}.");
+            var lyricsQualityItems = ((MenuFlyout)lyricsQualityButton!.Flyout).Items.OfType<RadioMenuFlyoutItem>().ToArray();
+            Assert(bottomQualityItems.Length == 5, $"Bottom quality item count was {bottomQualityItems.Length}.");
+            Assert(lyricsQualityItems.Length == 5, $"Lyrics quality item count was {lyricsQualityItems.Length}.");
+            var savedQuality = _library.PlaybackQuality;
+            await SetPlaybackQualityAsync("higher");
+            Assert(_library.PlaybackQuality == "higher" && _client.PreferredQuality == "higher"
+                && PlayerQualityText.Text == "较高" && QualitySelector.SelectedItem is ComboBoxItem { Tag: "higher" }
+                && lyricsQualityItems.Single(item => Equals(item.Tag, "higher")).IsChecked);
+            await SetPlaybackQualityAsync(savedQuality);
+            await WaitAsync(() => !_player.IsLoading);
+            checks.Add(step);
+            step = "square-settings-configuration";
+            BeginPage("settings");
+            await WaitAsync(() => SettingsView.Visibility == Visibility.Visible);
+            Assert(SettingsGrid.ColumnDefinitions.Count == 2 && SettingsGrid.Children.OfType<Border>().Count() == 6);
+            Assert(SettingsGrid.Children.OfType<Border>().All(tile =>
+                tile.CornerRadius.TopLeft == 14 && tile.CornerRadius.TopRight == 14
+                && tile.CornerRadius.BottomLeft == 14 && tile.CornerRadius.BottomRight == 14));
+            Assert(SettingsAudioOutputSelector.Items.Count > 0);
+            var savedAccount = _account;
+            try
+            {
+                _account = new AccountProfile { Nickname = "测试账号" };
+                UpdateAccountUi();
+                Assert(SettingsAvatar.Visibility == Visibility.Visible && SettingsGuestBadge.Visibility == Visibility.Collapsed
+                    && SettingsAvatar.DisplayName == "测试账号");
+            }
+            finally
+            {
+                _account = savedAccount;
+                UpdateAccountUi();
+            }
+            var savedTranslation = _library.ShowLyricTranslation;
+            var savedRomanization = _library.ShowLyricRomanization;
+            SettingsTranslationSwitch.IsOn = !savedTranslation;
+            Assert(NowPlaying.ShowLyricTranslation == !savedTranslation && _library.ShowLyricTranslation == !savedTranslation);
+            SettingsTranslationSwitch.IsOn = savedTranslation;
+            SettingsRomanizationSwitch.IsOn = !savedRomanization;
+            Assert(NowPlaying.ShowLyricRomanization == !savedRomanization && _library.ShowLyricRomanization == !savedRomanization);
+            SettingsRomanizationSwitch.IsOn = savedRomanization;
+            var savedVolume = _player.Volume;
+            SettingsVolumeSlider.Value = 42;
+            Assert(Math.Abs(_player.Volume - .42) < .01);
+            SettingsVolumeSlider.Value = savedVolume * 100;
+            BeginPage("discover");
+            await WaitAsync(() => SettingsView.Visibility != Visibility.Visible);
             checks.Add(step);
             await Task.Delay(650, budget.Token);
             step = "windowed-caption-reservation";

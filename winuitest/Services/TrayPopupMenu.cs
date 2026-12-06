@@ -12,25 +12,34 @@ internal sealed class TrayPopupMenu : IDisposable
 {
     private const uint CommandStart = 100;
     private const uint OutputStart = 1000;
+    private const uint HeaderId = uint.MaxValue;
     private const uint Disabled = 0x1;
     private readonly Dictionary<uint, string> _outputs = new();
     private nint _root;
     private nint _navigation;
     private nint _audio;
     private TrayMenuAppearance? _appearance;
+    private nint _artworkBitmap;
     private string _playPauseText;
+    private string _headerText;
+    private bool _isPlaying;
 
     internal nint Handle => _root;
     internal nint AudioHandle => _audio;
     internal ElementTheme Theme { get; }
 
-    internal TrayPopupMenu(TrayState state, IReadOnlyList<TrayAudioOutput>? outputs, bool outputsFailed)
+    internal TrayPopupMenu(TrayState state, IReadOnlyList<TrayAudioOutput>? outputs, bool outputsFailed, nint artworkBitmap = 0)
     {
         Theme = state.Theme;
+        _artworkBitmap = artworkBitmap;
         _playPauseText = state.IsPlaying ? "暂停\tSpace" : "播放\tSpace";
+        _headerText = HeaderText(state);
+        _isPlaying = state.IsPlaying;
         _root = Create();
         try
         {
+            Append(_root, Disabled, HeaderId, _headerText);
+            Separator(_root);
             AddCommand(_root, TrayCommand.ShowWindow, "打开 Luma Music");
             TrayNative.SetMenuDefaultItem(_root, Id(TrayCommand.ShowWindow), false);
             Separator(_root);
@@ -54,6 +63,14 @@ internal sealed class TrayPopupMenu : IDisposable
     internal void Refresh(TrayState state)
     {
         if (_root == 0) return;
+        var headerText = HeaderText(state);
+        if (headerText != _headerText)
+        {
+            UpdateText(_root, 0, headerText);
+            _headerText = headerText;
+        }
+        _isPlaying = state.IsPlaying;
+        _appearance?.SetPlaying(_isPlaying);
         var text = state.IsPlaying ? "暂停\tSpace" : "播放\tSpace";
         if (text != _playPauseText)
         {
@@ -102,10 +119,18 @@ internal sealed class TrayPopupMenu : IDisposable
         // High Contrast keeps Windows' own menu renderer and system palette.
         if (_appearance is not null || TrayMenuAppearance.IsHighContrast) return;
         _appearance = new TrayMenuAppearance(Theme == ElementTheme.Dark, Math.Max(96, TrayNative.GetDpiForWindow(owner)));
+        _appearance.SetArtwork(_artworkBitmap);
         _appearance.Attach(_root);
+        _appearance.SetPlaying(_isPlaying);
     }
 
     internal bool HandleMessage(uint message, nint parameter) => _appearance?.HandleMessage(message, parameter) == true;
+    internal bool ApplyRoundedCorners(nint window) => _appearance?.ApplyRoundedCorners(window) == true;
+    internal void SetArtwork(nint bitmap)
+    {
+        _artworkBitmap = bitmap;
+        _appearance?.SetArtwork(bitmap);
+    }
 
     internal TrayCommand? GetCommand(uint id) => id >= CommandStart && id < CommandStart + (uint)Enum.GetValues<TrayCommand>().Length
         ? (TrayCommand)(id - CommandStart) : null;
@@ -144,6 +169,29 @@ internal sealed class TrayPopupMenu : IDisposable
     private static uint Id(TrayCommand command) => CommandStart + (uint)command;
     private static void Separator(nint menu) => Append(menu, 0x800, 0, null);
     private static void AddCommand(nint menu, TrayCommand command, string text, bool enabled = true) => Append(menu, enabled ? 0u : Disabled, Id(command), text);
+
+    private void UpdateText(nint menu, uint position, string text)
+    {
+        var memory = Marshal.StringToHGlobalUni(text);
+        try
+        {
+            var info = new TrayNative.MenuItemInfo
+            {
+                Size = (uint)Marshal.SizeOf<TrayNative.MenuItemInfo>(), Mask = 0x40, Text = memory
+            };
+            if (TrayNative.SetMenuItemInfo(menu, position, true, ref info))
+                _appearance?.UpdateTextAtPosition(menu, position, text);
+        }
+        finally { Marshal.FreeHGlobal(memory); }
+    }
+
+    private static string HeaderText(TrayState state)
+    {
+        var subtitle = state.CanControl
+            ? $"{state.TrackTitle} — {state.Artist}"
+            : "随时听你喜欢的音乐";
+        return "Luma Music\n" + MenuText(subtitle);
+    }
 
     private static void Append(nint menu, uint flags, nuint command, string? text)
     {

@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace winuitest.Services;
 
@@ -126,6 +127,18 @@ internal static class TrayNative
     internal struct HighContrast { internal uint Size, Flags; internal nint Scheme; }
     [StructLayout(LayoutKind.Sequential)]
     internal struct Size { internal int Width, Height; }
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct BitmapInfoHeader
+    {
+        internal uint Size;
+        internal int Width, Height;
+        internal ushort Planes, BitCount;
+        internal uint Compression, SizeImage;
+        internal int XPelsPerMeter, YPelsPerMeter;
+        internal uint ColorsUsed, ColorsImportant;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct BitmapInfo { internal BitmapInfoHeader Header; internal uint Color; }
 
     internal static uint TrackMenu(nint menu, nint owner, Rect anchor)
     {
@@ -136,9 +149,10 @@ internal static class TrayNative
         var alignRight = GetSystemMetrics(40) != 0; // SM_MENUDROPALIGNMENT honors the user's handedness.
         var x = alignRight ? anchor.Right : anchor.Left;
         var y = above ? anchor.Top : anchor.Bottom;
-        // Native menus clamp to the monitor and avoid the tray icon. Animation is
-        // Windows' own fade/slide and automatically honors reduced-motion settings.
-        var flags = 0x100u | 0x2u | 0x40u | (alignRight ? 0x8u : 0u) | (above ? 0x20u | 0x2000u : 0x1000u);
+        // Native menus clamp to the monitor and keep Windows' normal
+        // direction-aware animation, which honors the user's system settings.
+        var animation = above ? 0x20u | 0x2000u : 0x1000u;
+        var flags = 0x100u | 0x2u | 0x40u | (alignRight ? 0x8u : 0u) | animation;
         var parameters = new PopupParameters { Size = (uint)Marshal.SizeOf<PopupParameters>(), Exclude = anchor };
         return TrackPopupMenuEx(menu, flags, x, y, owner, ref parameters);
     }
@@ -158,6 +172,9 @@ internal static class TrayNative
     [DllImport("user32.dll")] internal static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] internal static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern uint RegisterWindowMessage(string message);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern int GetClassName(nint window, StringBuilder className, int maxCount);
+    [DllImport("user32.dll", SetLastError = true)] internal static extern bool GetWindowRect(nint window, out Rect rectangle);
+    [DllImport("user32.dll", SetLastError = true)] internal static extern int SetWindowRgn(nint window, nint region, [MarshalAs(UnmanagedType.Bool)] bool redraw);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "Shell_NotifyIconW")] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool ShellNotifyIcon(uint message, ref NotifyIconData data);
     [DllImport("shell32.dll", EntryPoint = "Shell_NotifyIconGetRect")] internal static extern int ShellNotifyIconGetRect(ref IconIdentifier identifier, out Rect rectangle);
     [DllImport("user32.dll")] private static extern nint MonitorFromPoint(Point point, uint flags);
@@ -195,8 +212,16 @@ internal static class TrayNative
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern int DrawText(nint dc, string text, int length, ref Rect rectangle, uint format);
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] internal static extern nint CreateFontIndirect(ref LogFont font);
     [DllImport("gdi32.dll")] internal static extern nint CreateSolidBrush(uint color);
+    [DllImport("gdi32.dll")] internal static extern nint CreateRoundRectRgn(int left, int top, int right, int bottom, int ellipseWidth, int ellipseHeight);
+    [DllImport("gdi32.dll", SetLastError = true)] internal static extern nint CreateDIBSection(nint dc, ref BitmapInfo info, uint usage, out nint bits, nint section, uint offset);
+    [DllImport("gdi32.dll")] internal static extern nint CreateCompatibleDC(nint dc);
+    [DllImport("gdi32.dll")] internal static extern bool DeleteDC(nint dc);
     [DllImport("gdi32.dll")] internal static extern bool DeleteObject(nint value);
     [DllImport("gdi32.dll")] internal static extern nint SelectObject(nint dc, nint value);
+    [DllImport("gdi32.dll")] internal static extern int SelectClipRgn(nint dc, nint region);
+    [DllImport("gdi32.dll")] internal static extern int SetStretchBltMode(nint dc, int mode);
+    [DllImport("gdi32.dll")] internal static extern bool StretchBlt(nint destination, int x, int y, int width, int height,
+        nint source, int sourceX, int sourceY, int sourceWidth, int sourceHeight, uint rasterOperation);
     [DllImport("gdi32.dll")] internal static extern nint GetStockObject(int value);
     [DllImport("gdi32.dll")] internal static extern int SaveDC(nint dc);
     [DllImport("gdi32.dll")] internal static extern bool RestoreDC(nint dc, int saved);

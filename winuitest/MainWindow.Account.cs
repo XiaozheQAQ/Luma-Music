@@ -76,11 +76,15 @@ public sealed partial class MainWindow
         SidebarAccountCaption.Text = _account is null ? "同步你的音乐" : membership;
         SidebarAvatar.DisplayName = _account?.Nickname ?? "";
         CloudAvatar.DisplayName = _account?.Nickname ?? "";
+        SettingsAvatar.DisplayName = _account?.Nickname ?? "";
         SidebarAvatar.Visibility = CloudAvatar.Visibility = _account is null ? Visibility.Collapsed : Visibility.Visible;
         SidebarGuestBadge.Visibility = CloudGuestBadge.Visibility = _account is null ? Visibility.Visible : Visibility.Collapsed;
+        SettingsAvatar.Visibility = _account is null ? Visibility.Collapsed : Visibility.Visible;
+        SettingsGuestBadge.Visibility = _account is null ? Visibility.Visible : Visibility.Collapsed;
         var avatar = Uri.TryCreate(_account?.AvatarUrl, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" ? new BitmapImage(uri) : null;
         SidebarAvatar.ProfilePicture = avatar;
         CloudAvatar.ProfilePicture = avatar;
+        SettingsAvatar.ProfilePicture = avatar;
         CloudTitle.Text = _account is null ? "我的歌单" : _account.Nickname + "的音乐";
         CloudSubtitle.Text = _account is null ? "登录网易云音乐，随时听你的收藏" : membership;
         CloudAction.Content = _account is null ? "扫码登录" : "同步歌单";
@@ -398,9 +402,38 @@ public sealed partial class MainWindow
 
     private async void QualitySelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_themeReady || QualitySelector.SelectedItem is not ComboBoxItem { Tag: string quality }) return;
+        if (!_themeReady || sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string quality } }) return;
+        await SetPlaybackQualityAsync(quality);
+    }
+
+    private async void QualityMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_themeReady || sender is not FrameworkElement { Tag: string quality }) return;
+        await SetPlaybackQualityAsync(quality);
+    }
+
+    private async Task SetPlaybackQualityAsync(string quality)
+    {
+        quality = AudioQuality.Normalize(quality);
+        var changed = _library.PlaybackQuality != quality;
         _library.PlaybackQuality = quality;
         _client.PreferredQuality = quality;
-        await _player.ReloadCurrentAsync();
+        QualitySelector.SelectedItem = QualitySelector.Items.OfType<ComboBoxItem>()
+            .FirstOrDefault(item => (string)item.Tag == quality);
+        PlayerQualityText.Text = AudioQuality.DisplayName(quality);
+        SetQualityChecked(PlayerQualityStandardItem, quality);
+        SetQualityChecked(PlayerQualityHigherItem, quality);
+        SetQualityChecked(PlayerQualityExhighItem, quality);
+        SetQualityChecked(PlayerQualityLosslessItem, quality);
+        SetQualityChecked(PlayerQualityHiresItem, quality);
+        NowPlaying.UpdatePlaybackQuality(quality);
+        if (changed) await _player.ReloadCurrentAsync();
     }
+
+    private static void SetQualityChecked(RadioMenuFlyoutItem item, string quality) =>
+        item.IsChecked = string.Equals(item.Tag as string, quality, StringComparison.Ordinal);
+
+    private async void NowPlaying_PlaybackQualityRequested(object? sender, string quality) =>
+        await SetPlaybackQualityAsync(quality);
+
 }

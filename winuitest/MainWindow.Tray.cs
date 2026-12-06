@@ -41,6 +41,7 @@ public sealed partial class MainWindow
     {
         TrackTitle = _player.CurrentTrack?.Title ?? "Luma Music",
         Artist = _player.CurrentTrack?.Artist ?? string.Empty,
+        ArtworkUrl = _player.CurrentTrack?.ArtworkUrl ?? string.Empty,
         CanControl = _startupReady && _player.CurrentTrack is not null,
         IsPlaying = _player.IsPlaying,
         IsLoading = _player.IsLoading,
@@ -74,6 +75,7 @@ public sealed partial class MainWindow
             RefreshTray();
             ShowError("音频设备不可用", error.Message + " 已使用系统默认输出。");
         }
+        if (!_closed && _audioOutputReady) await PopulateSettingsAudioOutputsAsync(token);
     }
 
     private async Task<IReadOnlyList<TrayAudioOutput>> GetTrayAudioOutputsAsync()

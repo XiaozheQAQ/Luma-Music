@@ -105,10 +105,10 @@ public sealed partial class MainWindow
         PlayerInfoColumn.Width = new GridLength(playerSideWidth);
         PlayerToolsColumn.Width = new GridLength(playerSideWidth);
         PlayerCoverBorder.Width = PlayerCoverBorder.Height = compact ? 44 : 52;
-        // Two 32px buttons, a 36px quality label and three 6px gaps are reserved.
-        // Very small work areas retain the mute button and keyboard volume controls.
-        VolumeSlider.Width = Math.Clamp(playerSideWidth - 118, 40, compact ? 68 : 88);
-        VolumeSlider.Visibility = playerSideWidth >= 158 ? Visibility.Visible : Visibility.Collapsed;
+        // Reserve room for the quality picker, queue, mute control, preview badge and gaps.
+        // Very small work areas retain quality selection, mute and keyboard volume controls.
+        VolumeSlider.Width = Math.Clamp(playerSideWidth - 192, 40, compact ? 68 : 88);
+        VolumeSlider.Visibility = playerSideWidth >= 232 ? Visibility.Visible : Visibility.Collapsed;
         CollectionCoverBorder.Width = CollectionCoverBorder.Height = Root.ActualHeight < 690 ? 104 : 120;
         PageTitle.FontSize = compact ? 28 : 32;
         var shortWindow = Root.ActualHeight < 700;
