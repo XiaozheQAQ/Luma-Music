@@ -32,11 +32,17 @@ public sealed partial class MainWindow
             budget.CancelAfter(TimeSpan.FromSeconds(10));
             _accountRestoreTask = RestoreAccountAsync(budget.Token);
             var restore = RestoreAccountAndPlaybackAsync(budget.Token);
+            var startupContent = Task.WhenAll(
+                LoadHomeAsync(cancellationToken: budget.Token),
+                restore,
+                RestoreAudioOutputAsync(budget.Token));
+            await RevealStartupShellAsync();
             try
             {
-                await Task.WhenAll(LoadHomeAsync(cancellationToken: budget.Token), restore, RestoreAudioOutputAsync(budget.Token));
+                await startupContent;
                 await _startupCloudSync.WaitAsync(budget.Token);
                 budget.Token.ThrowIfCancellationRequested();
+                TraceStartup("content-ready");
                 Shell.UpdateLayout();
                 await WaitForStartupFrameAsync(budget.Token);
                 await PreloadStartupImagesAsync(budget.Token);
@@ -57,7 +63,7 @@ public sealed partial class MainWindow
         }
         finally
         {
-            if (!_closed) await RevealStartupShellAsync();
+            if (!_closed && !_startupReady) await RevealStartupShellAsync();
         }
     }
 

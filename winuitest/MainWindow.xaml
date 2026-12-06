@@ -42,6 +42,13 @@
             <Style x:Key="SectionTitle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{ThemeResource LumaTextPrimaryBrush}" /><Setter Property="CharacterSpacing" Value="-25" />
             </Style>
+            <Style x:Key="SettingsTile" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource LumaSurfaceBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource LumaBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Padding" Value="18" />
+                <Setter Property="CornerRadius" Value="14" />
+            </Style>
             <Style x:Key="TrackTextLinkStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="Foreground" Value="{ThemeResource LumaTextSecondaryBrush}" />
                 <Setter Property="FontSize" Value="12" /><Setter Property="MinHeight" Value="0" /><Setter Property="MinWidth" Value="0" />
@@ -238,10 +245,10 @@
                         <ProgressBar x:Name="ArtistAppendProgress" Grid.Row="3" IsIndeterminate="False" Visibility="Collapsed" Height="3" Margin="12,0" />
                     </Grid>
                     <ScrollViewer x:Name="SettingsView" Visibility="Collapsed" Margin="28,0,28,28" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
-                        <StackPanel x:Name="SettingsContent" Spacing="24" HorizontalAlignment="Stretch">
+                        <StackPanel x:Name="SettingsContent" Spacing="20" HorizontalAlignment="Stretch">
                             <TextBlock x:Name="SettingsPageTitle" Text="设置" FontSize="32" FontWeight="Bold" />
-                            <StackPanel Spacing="12">
-                                <Border Background="{ThemeResource LumaSurfaceBrush}" BorderBrush="{ThemeResource LumaBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
+                            <TextBlock Text="账号" Style="{StaticResource SectionTitle}" FontSize="16" />
+                            <Border Style="{StaticResource SettingsTile}">
                                     <Grid ColumnSpacing="16">
                                         <VisualStateManager.VisualStateGroups>
                                             <VisualStateGroup>
@@ -266,43 +273,75 @@
                                             </VisualStateGroup>
                                         </VisualStateManager.VisualStateGroups>
                                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                        <controls:FilledIcon Kind="Person" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="44" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <Grid Width="44" Height="44" VerticalAlignment="Center">
+                                            <Border x:Name="SettingsGuestBadge" CornerRadius="22" Background="{ThemeResource LumaCardPlaceholderBrush}">
+                                                <controls:FilledIcon Kind="Person" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
+                                            </Border>
+                                            <PersonPicture x:Name="SettingsAvatar" Width="44" Height="44" Visibility="Collapsed" />
+                                        </Grid>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="网易云音乐账号" FontSize="14" /><TextBlock x:Name="SettingsAccountLabel" Text="未登录" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{ThemeResource LumaTextSecondaryBrush}" /></StackPanel>
                                         <StackPanel x:Name="SettingsAccountActions" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,12,0,0">
-                                            <Button x:Name="SettingsAccountButton" Content="扫码登录" Click="Account_Click" VerticalAlignment="Center" />
-                                            <Button x:Name="LogoutButton" Content="退出登录" Click="Logout_Click" Visibility="Collapsed" VerticalAlignment="Center" />
+                                            <Button x:Name="SettingsAccountButton" Content="扫码登录" Click="Account_Click" VerticalAlignment="Center" CornerRadius="8" />
+                                            <Button x:Name="LogoutButton" Content="退出登录" Click="Logout_Click" Visibility="Collapsed" VerticalAlignment="Center" CornerRadius="8" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
-                                <Border Background="{ThemeResource LumaSurfaceBrush}" BorderBrush="{ThemeResource LumaBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
+                            <TextBlock Text="外观与播放" Style="{StaticResource SectionTitle}" FontSize="16" Margin="0,4,0,0" />
+                            <Grid x:Name="SettingsGrid" ColumnSpacing="12" RowSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsTile}" MinHeight="116">
                                     <Grid ColumnSpacing="16" MinHeight="40"><Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
                                         <controls:FilledIcon Kind="Palette" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
                                         <TextBlock Grid.Column="1" Text="应用主题" VerticalAlignment="Center" FontSize="14" />
-                                        <ComboBox x:Name="ThemeSelector" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="ThemeSelector_SelectionChanged" AutomationProperties.Name="应用主题">
+                                        <ComboBox x:Name="ThemeSelector" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="ThemeSelector_SelectionChanged" AutomationProperties.Name="应用主题" CornerRadius="8">
                                             <ComboBoxItem Content="跟随系统" Tag="System" /><ComboBoxItem Content="浅色" Tag="Light" /><ComboBoxItem Content="深色" Tag="Dark" />
                                         </ComboBox>
                                     </Grid>
                                 </Border>
-                                <Border Background="{ThemeResource LumaSurfaceBrush}" BorderBrush="{ThemeResource LumaBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
+                                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource SettingsTile}" MinHeight="116">
                                     <Grid ColumnSpacing="16" RowSpacing="12">
                                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <controls:FilledIcon Kind="Palette" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
                                         <TextBlock Grid.Column="1" Text="主色" VerticalAlignment="Center" FontSize="14" />
-                                        <Button x:Name="CustomAccentButton" Grid.Column="2" Click="CustomAccent_Click" Content="自定义…" AutomationProperties.Name="自定义主色" />
+                                        <Button x:Name="CustomAccentButton" Grid.Column="2" Click="CustomAccent_Click" Content="自定义…" AutomationProperties.Name="自定义主色" CornerRadius="8" />
                                         <StackPanel x:Name="AccentPresetPanel" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="4" />
                                     </Grid>
                                 </Border>
-                                <Border Background="{ThemeResource LumaSurfaceBrush}" BorderBrush="{ThemeResource LumaBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
+                                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsTile}" MinHeight="116">
                                     <Grid ColumnSpacing="16" MinHeight="40"><Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
                                         <controls:FilledIcon Kind="Volume" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="播放音质" FontSize="14" /><TextBlock Text="按账号权限获取可用音质" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource LumaTextSecondaryBrush}" /></StackPanel>
-                                        <ComboBox x:Name="QualitySelector" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="QualitySelector_SelectionChanged" AutomationProperties.Name="播放音质"><ComboBoxItem Content="标准" Tag="standard" /><ComboBoxItem Content="较高" Tag="higher" /><ComboBoxItem Content="极高" Tag="exhigh" /><ComboBoxItem Content="无损" Tag="lossless" /><ComboBoxItem Content="Hi-Res" Tag="hires" /></ComboBox>
+                                        <ComboBox x:Name="QualitySelector" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="QualitySelector_SelectionChanged" AutomationProperties.Name="播放音质" CornerRadius="8"><ComboBoxItem Content="标准" Tag="standard" /><ComboBoxItem Content="较高" Tag="higher" /><ComboBoxItem Content="极高" Tag="exhigh" /><ComboBoxItem Content="无损" Tag="lossless" /><ComboBoxItem Content="Hi-Res" Tag="hires" /></ComboBox>
                                     </Grid>
                                 </Border>
-                            </StackPanel>
-                            <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Luma Music 1.0" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextTertiaryBrush}" /><Button Grid.Column="1" Click="Shortcuts_Click" Content="键盘快捷键" /></Grid>
+                                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource SettingsTile}" MinHeight="116">
+                                    <Grid RowSpacing="8"><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <controls:FilledIcon Kind="Volume" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3"><TextBlock Text="主音量" FontSize="14" /><TextBlock x:Name="SettingsVolumeValue" Text="75%" FontSize="12" Foreground="{ThemeResource LumaTextSecondaryBrush}" /></StackPanel>
+                                        </Grid>
+                                        <Slider x:Name="SettingsVolumeSlider" Grid.Row="1" Minimum="0" Maximum="100" Value="75" StepFrequency="1" SmallChange="1" LargeChange="5" ValueChanged="SettingsVolumeSlider_ValueChanged" AutomationProperties.Name="主音量" />
+                                    </Grid>
+                                </Border>
+                                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsTile}" MinHeight="116">
+                                    <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition /><ColumnDefinition Width="150" /></Grid.ColumnDefinitions>
+                                        <controls:FilledIcon Kind="Volume" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3"><TextBlock Text="音频输出" FontSize="14" /><TextBlock Text="选择播放设备" FontSize="12" Foreground="{ThemeResource LumaTextSecondaryBrush}" /></StackPanel>
+                                        <ComboBox x:Name="SettingsAudioOutputSelector" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="SettingsAudioOutputSelector_SelectionChanged" AutomationProperties.Name="音频输出设备" CornerRadius="8"><ComboBoxItem Content="系统默认" Tag="" /></ComboBox>
+                                    </Grid>
+                                </Border>
+                                <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource SettingsTile}" MinHeight="116">
+                                    <StackPanel Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="8"><controls:FilledIcon Kind="Music" FontSize="18" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextSecondaryBrush}" /><TextBlock Text="歌词显示" FontSize="14" VerticalAlignment="Center" /></StackPanel>
+                                        <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="显示翻译" VerticalAlignment="Center" FontSize="13" /><ToggleSwitch x:Name="SettingsTranslationSwitch" Grid.Column="1" MinWidth="0" MinHeight="32" OnContent="" OffContent="" Toggled="SettingsLyricOption_Toggled" AutomationProperties.Name="歌词翻译" /></Grid>
+                                        <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="显示罗马音" VerticalAlignment="Center" FontSize="13" /><ToggleSwitch x:Name="SettingsRomanizationSwitch" Grid.Column="1" MinWidth="0" MinHeight="32" OnContent="" OffContent="" Toggled="SettingsLyricOption_Toggled" AutomationProperties.Name="歌词罗马音" /></Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Luma Music 1.0" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextTertiaryBrush}" /><Button Grid.Column="1" Click="Shortcuts_Click" Content="键盘快捷键" CornerRadius="8" /></Grid>
                         </StackPanel>
                     </ScrollViewer>
                     <controls:LoadingSkeleton x:Name="PageSkeleton" Visibility="Collapsed" ContentInset="0,0,0,24" Margin="36,0,36,20" />

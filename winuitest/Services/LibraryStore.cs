@@ -78,6 +78,28 @@ public sealed class LibraryStore
         }
     }
 
+    public bool ShowLyricTranslation
+    {
+        get => _data.ShowLyricTranslation;
+        set
+        {
+            if (_data.ShowLyricTranslation == value) return;
+            _data.ShowLyricTranslation = value;
+            Save();
+        }
+    }
+
+    public bool ShowLyricRomanization
+    {
+        get => _data.ShowLyricRomanization;
+        set
+        {
+            if (_data.ShowLyricRomanization == value) return;
+            _data.ShowLyricRomanization = value;
+            Save();
+        }
+    }
+
     private static string NormalizeAudioOutputDeviceId(string? value) =>
         string.IsNullOrWhiteSpace(value) || value.Length > 2048 || value.Any(char.IsControl) ? string.Empty : value.Trim();
 
@@ -296,6 +318,8 @@ public sealed class LibraryStore
         public string AccentColor { get; set; } = string.Empty;
         public string PlaybackQuality { get; set; } = AudioQuality.Default;
         public string AudioOutputDeviceId { get; set; } = string.Empty;
+        public bool ShowLyricTranslation { get; set; } = true;
+        public bool ShowLyricRomanization { get; set; } = true;
         public PlaybackSessionSnapshot LastSession { get; set; } = new();
         public Dictionary<long, int> LyricOffsetsMs { get; set; } = new();
     }

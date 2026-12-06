@@ -87,7 +87,7 @@ VIP 标记表示曲目本身的收费类别，不会因当前账号已购买而�
 
 ## 主题与播放恢复
 
-在左侧“设置”中选择应用主题：默认“跟随系统”，也可切换为“浅色”或“深色”。跟随系统时会响应 Windows 主题变化；手动主题与其他播放偏好保存在本机，下次启动继续使用。主题切换会立即刷新已显示歌曲行、当前播放标记和其他动态文字颜色，无需切页或重新播放。设置中的主色提供玫红、珊瑚、琥珀、青绿、海蓝和紫罗兰六种预设，也可通过原生取色板或十六进制选择任意颜色；预览后应用、取消或恢复默认。主色随偏好保存，按钮、滑块、导航指示条与当前歌曲高亮同步调整，深浅主题各自保持文字对比度，高对比度模式使用系统配色。
+左侧“设置”采用圆角方形卡片双列布局，可在卡片中设置应用主题、主色、播放音质、主音量、音频输出设备，以及歌词翻译和罗马音的显示。登录后账号卡片会显示网易云头像。选择音频设备或切换歌词选项会立即同步到播放界面；这些偏好保存在本机，下次启动继续使用。主题切换会立即刷新已显示歌曲行、当前播放标记和其他动态文字颜色，无需切页或重新播放。主色提供玫红、珊瑚、琥珀、青绿、海蓝和紫罗兰六种预设，也可通过原生取色板或十六进制选择任意颜色；预览后应用、取消或恢复默认。主色随偏好保存，按钮、滑块、导航指示条与当前歌曲高亮同步调整，深浅主题各自保持文字对比度，高对比度模式使用系统配色。
 
 播放会话每 5 秒及正常关闭时保存。下次启动恢复上次曲目、播放队列与进度，并保持暂停，点击播放即可继续聆听。
 
@@ -146,10 +146,10 @@ dotnet build .\winuitest\winuitest.csproj -p:Platform=x64 -p:MSBuildEnableWorklo
 
 ```powershell
 pwsh -File .\scripts\package-msi.ps1
-pwsh -File .\scripts\package-exe.ps1 -Version 1.0.10
+pwsh -File .\scripts\package-exe.ps1 -Version 1.0.11
 ```
 
-输出为 `artifacts/setup/LumaMusic_1.0.10_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
+输出为 `artifacts/setup/LumaMusic_1.0.11_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
 
 ### MSI 安装包
 
@@ -157,13 +157,13 @@ pwsh -File .\scripts\package-exe.ps1 -Version 1.0.10
 pwsh -File .\scripts\package-msi.ps1
 ```
 
-脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷，生成 `artifacts/msi/LumaMusic_1.0.10_x64.msi`。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
+脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷，生成 `artifacts/msi/LumaMusic_1.0.11_x64.msi`。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
 
 可用 `-OutputPath` 将 MSI 输出到工作区之外；`-TestRootPath` 可将安装测试目录和日志放在指定磁盘，测试 MSI 会在验证后自动卸载：
 
 ```powershell
 pwsh -File .\scripts\package-msi.ps1 -OutputPath 'F:\LumaMusic-MSI-Test\artifacts\msi'
-pwsh -File .\scripts\test-msi.ps1 -PackagePath 'F:\LumaMusic-MSI-Test\artifacts\msi\LumaMusic_1.0.10_x64.msi' -TestRootPath 'F:\LumaMusic-MSI-Test\install-test' -RunInstallation
+pwsh -File .\scripts\test-msi.ps1 -PackagePath 'F:\LumaMusic-MSI-Test\artifacts\msi\LumaMusic_1.0.11_x64.msi' -TestRootPath 'F:\LumaMusic-MSI-Test\install-test' -RunInstallation
 ```
 
 双击 MSI 即可安装到当前用户的 `%LOCALAPPDATA%\Programs\Luma Music`，不要求导入签名证书。安装向导支持选择目录；开始菜单提供启动与卸载入口，也可从 Windows“设置 → 应用”卸载。安装包包含 .NET、Windows App SDK、Node.js 与音源依赖；卸载保留独立存放的收藏、历史和设置。

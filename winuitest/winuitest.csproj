@@ -8,9 +8,9 @@
     <Product>Luma Music</Product>
     <Company>XiaozheQAQ</Company>
     <Copyright>Copyright (c) 2026 XiaozheQAQ</Copyright>
-    <Version>1.0.10</Version>
+    <Version>1.0.11</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.10.0</FileVersion>
+    <FileVersion>1.0.11.0</FileVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x86;x64;ARM64</Platforms>
     <Platform Condition="'$(Platform)' == '' Or '$(Platform)' == 'AnyCPU'">x64</Platform>

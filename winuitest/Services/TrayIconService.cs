@@ -3,9 +3,15 @@ using Microsoft.UI.Xaml;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
 
 namespace winuitest.Services;
 
@@ -17,6 +23,7 @@ public sealed record TrayState
 {
     public string TrackTitle { get; init; } = "";
     public string Artist { get; init; } = "";
+    public string ArtworkUrl { get; init; } = "";
     public bool CanControl { get; init; }
     public bool IsPlaying { get; init; }
     public bool IsLoading { get; init; }
@@ -28,6 +35,9 @@ public sealed record TrayState
 public sealed class TrayIconService : IDisposable
 {
     private const uint CallbackMessage = 0x8000 + 103;
+    private const uint ArtworkPixelSize = 96;
+    private const int MaxArtworkBytes = 4 * 1024 * 1024;
+    private static readonly HttpClient ArtworkClient = new() { Timeout = TimeSpan.FromSeconds(10) };
     private static readonly Guid IconGuid = new("E478F7A2-F899-482F-866F-095C17D30CBA");
     private readonly DispatcherQueue _dispatcher;
     private readonly Func<TrayState> _getState;
@@ -42,7 +52,9 @@ public sealed class TrayIconService : IDisposable
     private nint _icon;
     private TrayPopupMenu? _menu;
     private readonly TrayNative.MessageFilter _menuKeyFilter;
+    private readonly TrayNative.MessageFilter _menuWindowFilter;
     private nint _menuKeyHook;
+    private nint _menuWindowHook;
     private TrayCommand? _keyboardCommand;
     private TrayState? _menuState;
     private IReadOnlyList<TrayAudioOutput>? _audioOutputs;
@@ -52,6 +64,10 @@ public sealed class TrayIconService : IDisposable
     private bool _menuOpen;
     private bool _foregroundFailureReported;
     private string _tooltip = "Luma Music";
+    private string _artworkUrl = "";
+    private CancellationTokenSource? _artworkCancellation;
+    private long _artworkGeneration;
+    private nint _artworkBitmap;
     private bool _disposed;
 
     public TrayIconService(DispatcherQueue dispatcher, string iconPath, Func<TrayState> getState,
@@ -68,6 +84,7 @@ public sealed class TrayIconService : IDisposable
         _taskbarCreated = TrayNative.RegisterWindowMessage("TaskbarCreated");
         _windowProcedure = WindowProcedure;
         _menuKeyFilter = FilterMenuKey;
+        _menuWindowFilter = FilterMenuWindow;
         var windowClass = new TrayNative.WindowClass
         {
             Size = (uint)Marshal.SizeOf<TrayNative.WindowClass>(),
@@ -85,7 +102,9 @@ public sealed class TrayIconService : IDisposable
             if (_messageWindow == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
             _icon = TrayNative.LoadImage(0, iconPath, 1, TrayNative.GetSystemMetrics(49), TrayNative.GetSystemMetrics(50), 0x10);
             if (_icon == 0) throw new Win32Exception(Marshal.GetLastWin32Error(), "无法载入 Luma Music 托盘图标。");
-            _tooltip = CreateTooltip(_getState());
+            var state = _getState();
+            _tooltip = CreateTooltip(state);
+            UpdateArtwork(state.ArtworkUrl);
             AddIcon();
             _ = RefreshAudioOutputsAsync();
         }
@@ -99,7 +118,8 @@ public sealed class TrayIconService : IDisposable
     {
         VerifyDispatcher();
         if (_disposed) return;
-        var tooltip = CreateTooltip(_getState());
+        var state = _getState();
+        var tooltip = CreateTooltip(state);
         // Playback state updates include the position timer. Do not send a
         // shell modification every 400ms when the tooltip is unchanged.
         if (!string.Equals(_tooltip, tooltip, StringComparison.Ordinal))
@@ -111,7 +131,8 @@ public sealed class TrayIconService : IDisposable
                 IsAvailable = TrayNative.ShellNotifyIcon(1, ref data);
             }
         }
-        _menuState = _getState();
+        _menuState = state;
+        UpdateArtwork(state.ArtworkUrl);
         if (_menu is not null && _menu.Theme != _menuState.Theme)
             DismissMenu(); // Reopen with freshly measured menus in the new application theme.
         else _menu?.Refresh(_menuState);
@@ -138,6 +159,7 @@ public sealed class TrayIconService : IDisposable
     internal nint MenuOwnerHandle => _messageWindow;
     internal bool LastMenuForegroundAccepted { get; private set; }
     internal bool LastMenuOwnerVisible { get; private set; }
+    internal bool LastMenuRounded { get; private set; }
     internal string LastMenuStage { get; private set; } = "idle";
 
     internal void DismissMenu()
@@ -146,10 +168,151 @@ public sealed class TrayIconService : IDisposable
         if (_menuOpen) TrayNative.EndMenu();
     }
 
+    private void UpdateArtwork(string artworkUrl)
+    {
+        artworkUrl = artworkUrl.Trim();
+        if (string.Equals(_artworkUrl, artworkUrl, StringComparison.Ordinal)) return;
+        _artworkUrl = artworkUrl;
+        var generation = ++_artworkGeneration;
+        _artworkCancellation?.Cancel();
+        _artworkCancellation?.Dispose();
+        _artworkCancellation = null;
+        SetArtwork(0);
+
+        if (!Uri.TryCreate(artworkUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return;
+        _artworkCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _ = LoadArtworkAsync(uri, generation, _artworkCancellation.Token);
+    }
+
+    private void SetArtwork(nint bitmap)
+    {
+        var previous = _artworkBitmap;
+        _artworkBitmap = bitmap;
+        _menu?.SetArtwork(bitmap);
+        if (previous != 0 && previous != bitmap) TrayNative.DeleteObject(previous);
+    }
+
+    private async Task LoadArtworkAsync(Uri uri, long generation, CancellationToken token)
+    {
+        nint bitmap = 0;
+        try
+        {
+            var encoded = await DownloadArtworkAsync(uri, token).ConfigureAwait(false);
+            var pixels = await DecodeArtworkAsync(encoded, token).ConfigureAwait(false);
+            bitmap = CreateArtworkBitmap(pixels);
+            var completedBitmap = bitmap;
+            bitmap = 0;
+            if (!_dispatcher.TryEnqueue(() =>
+            {
+                if (_disposed || generation != _artworkGeneration)
+                {
+                    TrayNative.DeleteObject(completedBitmap);
+                    return;
+                }
+                SetArtwork(completedBitmap);
+            }))
+                TrayNative.DeleteObject(completedBitmap);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (OperationCanceledException error)
+        {
+            Debug.WriteLine($"Tray artwork request timed out ({uri.Host}): {error.Message}");
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or COMException or Win32Exception or ArgumentException)
+        {
+            Debug.WriteLine($"Tray artwork unavailable ({uri.Host}): {error.Message}");
+        }
+        finally
+        {
+            if (bitmap != 0) TrayNative.DeleteObject(bitmap);
+        }
+    }
+
+    private static async Task<byte[]> DownloadArtworkAsync(Uri uri, CancellationToken token)
+    {
+        using var response = await ArtworkClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength > MaxArtworkBytes)
+            throw new InvalidDataException("Artwork exceeds the tray image size limit.");
+
+        await using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        using var destination = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+        while (true)
+        {
+            var read = await source.ReadAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+            if (read == 0) break;
+            if (destination.Length + read > MaxArtworkBytes)
+                throw new InvalidDataException("Artwork exceeds the tray image size limit.");
+            destination.Write(buffer, 0, read);
+        }
+        return destination.ToArray();
+    }
+
+    private static async Task<byte[]> DecodeArtworkAsync(byte[] encoded, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var stream = new InMemoryRandomAccessStream();
+        using (var writer = new DataWriter(stream))
+        {
+            writer.WriteBytes(encoded);
+            await writer.StoreAsync().AsTask(token).ConfigureAwait(false);
+            writer.DetachStream();
+        }
+        stream.Seek(0);
+        var decoder = await BitmapDecoder.CreateAsync(stream).AsTask(token).ConfigureAwait(false);
+        var pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
+            new BitmapTransform { ScaledWidth = ArtworkPixelSize, ScaledHeight = ArtworkPixelSize },
+            ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage).AsTask(token).ConfigureAwait(false);
+        return pixels.DetachPixelData();
+    }
+
+    private static nint CreateArtworkBitmap(byte[] pixels)
+    {
+        var expectedLength = checked((int)(ArtworkPixelSize * ArtworkPixelSize * 4));
+        if (pixels.Length != expectedLength) throw new InvalidDataException("Decoded tray artwork has an unexpected size.");
+        var information = new TrayNative.BitmapInfo
+        {
+            Header = new TrayNative.BitmapInfoHeader
+            {
+                Size = (uint)Marshal.SizeOf<TrayNative.BitmapInfoHeader>(),
+                Width = (int)ArtworkPixelSize,
+                Height = -(int)ArtworkPixelSize,
+                Planes = 1,
+                BitCount = 32,
+                Compression = 0,
+                SizeImage = (uint)pixels.Length
+            }
+        };
+        var dc = TrayNative.GetDC(0);
+        if (dc == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+        try
+        {
+            var bitmap = TrayNative.CreateDIBSection(dc, ref information, 0, out var bits, 0, 0);
+            if (bitmap == 0 || bits == 0)
+            {
+                if (bitmap != 0) TrayNative.DeleteObject(bitmap);
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+            try
+            {
+                Marshal.Copy(pixels, 0, bits, pixels.Length);
+                return bitmap;
+            }
+            catch
+            {
+                TrayNative.DeleteObject(bitmap);
+                throw;
+            }
+        }
+        finally { TrayNative.ReleaseDC(0, dc); }
+    }
+
     private void ShowNativeMenu()
     {
         LastMenuStage = "creating";
         LastMenuForegroundAccepted = LastMenuOwnerVisible = false;
+        LastMenuRounded = false;
         var identifier = new TrayNative.IconIdentifier
         {
             Size = (uint)Marshal.SizeOf<TrayNative.IconIdentifier>(), Window = _messageWindow, Id = 1, Guid = IconGuid
@@ -160,7 +323,8 @@ public sealed class TrayIconService : IDisposable
             anchor = new TrayNative.Rect(point.X, point.Y, point.X + 1, point.Y + 1);
         }
         _menuState = _getState();
-        _menu = new TrayPopupMenu(_menuState, _audioOutputs, _audioOutputsFailed);
+        UpdateArtwork(_menuState.ArtworkUrl);
+        _menu = new TrayPopupMenu(_menuState, _audioOutputs, _audioOutputsFailed, _artworkBitmap);
         _keyboardCommand = null;
         TrayCommand? command = null;
         string? output = null;
@@ -189,6 +353,7 @@ public sealed class TrayIconService : IDisposable
             _foregroundFailureReported = false;
             _menu.PrepareAppearance(_messageWindow);
             _menuKeyHook = TrayNative.SetWindowsHookEx(-1, _menuKeyFilter, 0, TrayNative.GetCurrentThreadId());
+            _menuWindowHook = TrayNative.SetWindowsHookEx(5, _menuWindowFilter, 0, TrayNative.GetCurrentThreadId());
             _menuOpen = true;
             LastMenuStage = "tracking";
             var selected = TrayNative.TrackMenu(_menu.Handle, _messageWindow, anchor);
@@ -201,6 +366,8 @@ public sealed class TrayIconService : IDisposable
             _menuOpen = false;
             if (_menuKeyHook != 0) TrayNative.UnhookWindowsHookEx(_menuKeyHook);
             _menuKeyHook = 0;
+            if (_menuWindowHook != 0) TrayNative.UnhookWindowsHookEx(_menuWindowHook);
+            _menuWindowHook = 0;
             _menu.Dispose();
             _menu = null;
             _menuState = null;
@@ -285,6 +452,17 @@ public sealed class TrayIconService : IDisposable
         return TrayNative.CallNextHookEx(_menuKeyHook, code, wParam, lParam);
     }
 
+    private nint FilterMenuWindow(int code, nuint wParam, nint lParam)
+    {
+        if (code == 5 && _menuOpen && _menu is not null)
+        {
+            var window = (nint)wParam;
+            if (TrayMenuAppearance.GetWindowClassName(window) == "#32768")
+                LastMenuRounded |= _menu.ApplyRoundedCorners(window);
+        }
+        return TrayNative.CallNextHookEx(_menuWindowHook, code, wParam, lParam);
+    }
+
     private void AddIcon()
     {
         if (_disposed) return;
@@ -350,6 +528,9 @@ public sealed class TrayIconService : IDisposable
         VerifyDispatcher();
         if (_disposed) return;
         _disposed = true;
+        _artworkCancellation?.Cancel();
+        _artworkCancellation?.Dispose();
+        _artworkCancellation = null;
         if (_menuOpen) TrayNative.EndMenu();
         if (_messageWindow != 0)
         {
@@ -366,6 +547,7 @@ public sealed class TrayIconService : IDisposable
     {
         if (_messageWindow != 0) { TrayNative.DestroyWindow(_messageWindow); _messageWindow = 0; }
         if (_icon != 0) { TrayNative.DestroyIcon(_icon); _icon = 0; }
+        if (_artworkBitmap != 0) { TrayNative.DeleteObject(_artworkBitmap); _artworkBitmap = 0; }
         TrayNative.UnregisterClass(_className, _module);
     }
 

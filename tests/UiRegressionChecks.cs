@@ -362,6 +362,42 @@ public sealed partial class MainWindow
             await SetPlaybackQualityAsync(savedQuality);
             await WaitAsync(() => !_player.IsLoading);
             checks.Add(step);
+            step = "square-settings-configuration";
+            BeginPage("settings");
+            await WaitAsync(() => SettingsView.Visibility == Visibility.Visible);
+            Assert(SettingsGrid.ColumnDefinitions.Count == 2 && SettingsGrid.Children.OfType<Border>().Count() == 6);
+            Assert(SettingsGrid.Children.OfType<Border>().All(tile =>
+                tile.CornerRadius.TopLeft == 14 && tile.CornerRadius.TopRight == 14
+                && tile.CornerRadius.BottomLeft == 14 && tile.CornerRadius.BottomRight == 14));
+            Assert(SettingsAudioOutputSelector.Items.Count > 0);
+            var savedAccount = _account;
+            try
+            {
+                _account = new AccountProfile { Nickname = "测试账号" };
+                UpdateAccountUi();
+                Assert(SettingsAvatar.Visibility == Visibility.Visible && SettingsGuestBadge.Visibility == Visibility.Collapsed
+                    && SettingsAvatar.DisplayName == "测试账号");
+            }
+            finally
+            {
+                _account = savedAccount;
+                UpdateAccountUi();
+            }
+            var savedTranslation = _library.ShowLyricTranslation;
+            var savedRomanization = _library.ShowLyricRomanization;
+            SettingsTranslationSwitch.IsOn = !savedTranslation;
+            Assert(NowPlaying.ShowLyricTranslation == !savedTranslation && _library.ShowLyricTranslation == !savedTranslation);
+            SettingsTranslationSwitch.IsOn = savedTranslation;
+            SettingsRomanizationSwitch.IsOn = !savedRomanization;
+            Assert(NowPlaying.ShowLyricRomanization == !savedRomanization && _library.ShowLyricRomanization == !savedRomanization);
+            SettingsRomanizationSwitch.IsOn = savedRomanization;
+            var savedVolume = _player.Volume;
+            SettingsVolumeSlider.Value = 42;
+            Assert(Math.Abs(_player.Volume - .42) < .01);
+            SettingsVolumeSlider.Value = savedVolume * 100;
+            BeginPage("discover");
+            await WaitAsync(() => SettingsView.Visibility != Visibility.Visible);
+            checks.Add(step);
             await Task.Delay(650, budget.Token);
             step = "windowed-caption-reservation";
             AssertWindowedCaption();

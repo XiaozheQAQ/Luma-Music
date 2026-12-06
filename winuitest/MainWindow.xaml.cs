@@ -135,6 +135,8 @@ public sealed partial class MainWindow : Window
         NowPlaying.CopyTrackLinkRequested += async (_, _) => { if (_player.CurrentTrack is Track track) await CopyTrackLinksAsync(new[] { track }); };
         NowPlaying.RepeatRequested += (_, _) => Repeat_Click(RepeatButton, new RoutedEventArgs());
         NowPlaying.PlaybackQualityRequested += NowPlaying_PlaybackQualityRequested;
+        NowPlaying.LyricsDisplayOptionsChanged += NowPlaying_LyricsDisplayOptionsChanged;
+        InitializeSettingsPreferences();
         InitializeArtistUi();
         InitializePlayerLinks();
         InitializeTrackLocating();
@@ -558,6 +560,11 @@ public sealed partial class MainWindow : Window
         if (_player is null) return;
         _player.Volume = e.NewValue / 100;
         _library.Volume = _player.Volume;
+        if (_settingsReady)
+        {
+            SettingsVolumeSlider.Value = e.NewValue;
+            SettingsVolumeValue.Text = $"{e.NewValue:0}%";
+        }
         VolumeIcon.Glyph = e.NewValue <= 0 ? FilledIcons.VolumeMute : FilledIcons.Volume;
     }
     private void Volume_Click(object sender, RoutedEventArgs e)

@@ -290,7 +290,7 @@ internal sealed class KaraokeText : Panel
             if (_reveal is null) return;
             if (animate)
             {
-                var fade = _reveal.Compositor.CreateScalarKeyFrameAnimation();
+                using var fade = _reveal.Compositor.CreateScalarKeyFrameAnimation();
                 fade.Duration = TimeSpan.FromMilliseconds(320);
                 fade.InsertExpressionKeyFrame(0, "this.StartingValue");
                 fade.InsertKeyFrame(1, 0);

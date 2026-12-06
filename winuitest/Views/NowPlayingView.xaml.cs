@@ -45,6 +45,7 @@ public sealed partial class NowPlayingView : UserControl
     private double _duration;
     private double _lyricOffset;
     private int _manualLyricOffsetMs;
+    private bool _syncingSubtitleSwitches;
     private double _lyricsClockMs;
     private double _lyricFontSize = 32;
     private bool _manualScrollHeld;
@@ -99,7 +100,19 @@ public sealed partial class NowPlayingView : UserControl
     public event EventHandler<double>? VolumeRequested;
     public event EventHandler<int>? LyricCorrectionRequested;
     public event EventHandler<string>? PlaybackQualityRequested;
+    public event EventHandler? LyricsDisplayOptionsChanged;
     public FrameworkElement TitleBarRegion => HeaderDragArea;
+    public bool ShowLyricTranslation => TranslationSwitch.IsOn;
+    public bool ShowLyricRomanization => RomanizationSwitch.IsOn;
+
+    public void UpdateLyricsDisplayOptions(bool translation, bool romanization)
+    {
+        _syncingSubtitleSwitches = true;
+        TranslationSwitch.IsOn = translation;
+        RomanizationSwitch.IsOn = romanization;
+        _syncingSubtitleSwitches = false;
+        ApplySubtitleVisibility();
+    }
 
     public void UpdatePlaybackQuality(string quality)
     {
@@ -634,13 +647,13 @@ public sealed partial class NowPlayingView : UserControl
             visual.Properties.InsertVector3("Translation", start);
             visual.Opacity = opacity;
         }
-        var movement = visual.Compositor.CreateVector3KeyFrameAnimation();
+        using var movement = visual.Compositor.CreateVector3KeyFrameAnimation();
         movement.Duration = TimeSpan.FromMilliseconds(milliseconds);
-        var easing = visual.Compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.7f), new Vector2(0.25f, 1));
+        using var easing = visual.Compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.7f), new Vector2(0.25f, 1));
         movement.InsertExpressionKeyFrame(0, "this.StartingValue");
         movement.InsertKeyFrame(0.7f, new Vector3(0, -0.6f, 0), easing);
         movement.InsertKeyFrame(1, Vector3.Zero, easing);
-        var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
+        using var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
         fade.Duration = movement.Duration;
         fade.InsertExpressionKeyFrame(0, "this.StartingValue");
         fade.InsertKeyFrame(1, 1, easing);
@@ -654,7 +667,7 @@ public sealed partial class NowPlayingView : UserControl
         if (!_animationsEnabled || !IsLoaded || Visibility != Visibility.Visible) { StopMotion(element); return; }
         if (!_translationReady.Contains(element)) StopMotion(element);
         var visual = ElementCompositionPreview.GetElementVisual(element);
-        var settle = visual.Compositor.CreateVector3KeyFrameAnimation();
+        using var settle = visual.Compositor.CreateVector3KeyFrameAnimation();
         settle.Duration = TimeSpan.FromMilliseconds(280);
         settle.InsertExpressionKeyFrame(0, "this.StartingValue");
         settle.InsertKeyFrame(1, Vector3.Zero);
@@ -855,6 +868,12 @@ public sealed partial class NowPlayingView : UserControl
     private void SubtitleSwitch_Toggled(object sender, RoutedEventArgs e)
     {
         if (TranslationSwitch is null || RomanizationSwitch is null) return;
+        ApplySubtitleVisibility();
+        if (!_syncingSubtitleSwitches) LyricsDisplayOptionsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ApplySubtitleVisibility()
+    {
         foreach (var line in _lineVisuals)
         {
             if (line.Romanization is not null) line.Romanization.Visibility = RomanizationSwitch.IsOn ? Visibility.Visible : Visibility.Collapsed;
