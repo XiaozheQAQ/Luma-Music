@@ -1,8 +1,9 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.11',
+    [ValidatePattern('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')][string]$Version,
     [string]$OutputPath,
+    [string]$PublishedAppPath,
     [switch]$SkipPublish,
     [switch]$SkipPrepare,
     [switch]$NoRestore,
@@ -11,7 +12,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
-$publishPath = Join-Path $repoRoot 'artifacts\win-x64\publish'
+$project = [xml](Get-Content -LiteralPath (Join-Path $repoRoot 'winuitest\winuitest.csproj') -Raw)
+$projectVersion = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+if (-not $Version) { $Version = $projectVersion }
+if ($Version -cne $projectVersion) { throw "MSI 版本 $Version 与项目版本 $projectVersion 不一致。" }
+if ($PublishedAppPath -and -not $SkipPublish) { throw '指定 Publish 目录时，请同时使用 -SkipPublish。' }
+$publishPath = if ($PublishedAppPath) { [IO.Path]::GetFullPath($PublishedAppPath) } else { Join-Path $repoRoot 'artifacts\win-x64\publish' }
 $outputPath = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $repoRoot 'artifacts\msi' }
 $workPath = Join-Path $repoRoot '.build\msi'
 $toolManifest = Join-Path $repoRoot '.config\dotnet-tools.json'
@@ -33,6 +39,10 @@ foreach ($relativePath in @('LumaMusic.exe', 'LumaMusic.dll', 'LumaMusic.pri', '
     if (-not (Test-Path -LiteralPath (Join-Path $publishPath $relativePath) -PathType Leaf)) {
         throw "文件夹版发布载荷缺失：$relativePath。请先执行 scripts/publish.ps1。"
     }
+}
+foreach ($file in @('LumaMusic.exe', 'LumaMusic.dll')) {
+    $actualVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $publishPath $file)).FileVersion
+    if ($actualVersion -cne "$Version.0") { throw "$file 的版本 $actualVersion 与 MSI 版本 $Version 不一致，请重新发布应用。" }
 }
 $nodeMetadata = Get-Content -LiteralPath (Join-Path $publishPath 'MusicSource\runtime\version.json') -Raw | ConvertFrom-Json
 if ($nodeMetadata.architecture -ne 'x64') { throw '此 MSI 需要 x64 Node.js 运行时。' }

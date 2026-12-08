@@ -12,6 +12,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -307,6 +309,12 @@ public sealed partial class MainWindow
                 Assert(_page == page && !_immersiveOpen && !_loginDialogOpen);
                 AssertHealthy();
                 passed.Add(step);
+                if (command == TrayCommand.Settings)
+                {
+                    step = "settings-update-states";
+                    await CheckUpdateSettingsAsync(budget.Token);
+                    passed.Add(step);
+                }
             }
 
             step = "lyrics-page";
@@ -469,6 +477,71 @@ public sealed partial class MainWindow
                 }
                 finally { if (!_closed) Close(); }
             }
+        }
+    }
+
+    private async Task CheckUpdateSettingsAsync(CancellationToken token)
+    {
+        const string repository = "https://github.com/XiaozheQAQ/Luma-Music/releases/";
+        var version = _updateVersion ?? throw new InvalidOperationException("Missing app version");
+        var latest = new Version(version.Major, version.Minor, version.Build + 1);
+        var asset = $"LumaMusic_{latest}_x64.msi";
+        const string notes = "离线发行说明";
+        using var handler = new UpdateTestHandler();
+        using var http = new HttpClient(handler);
+        var service = new UpdateService(http);
+        var check = CheckForUpdatesAsync(automatic: false, service);
+        await handler.Started.Task.WaitAsync(token);
+        Require(!CheckUpdateButton.IsEnabled && UpdateStatus.Text.Contains("正在检查"), "checking status");
+        await CheckForUpdatesAsync(automatic: false, service).WaitAsync(token);
+        handler.Response.SetResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new
+            {
+                draft = false,
+                prerelease = false,
+                tag_name = $"v{latest}",
+                html_url = repository + $"tag/v{latest}",
+                body = notes,
+                assets = new[] { new
+                {
+                    name = asset,
+                    size = 128,
+                    digest = "sha256:" + new string('a', 64),
+                    browser_download_url = repository + $"download/v{latest}/{asset}"
+                } }
+            }))
+        });
+        await check.WaitAsync(token);
+        Require(CheckUpdateButton.IsEnabled && handler.RequestCount == 1, "repeat-click guard");
+        Require(UpdateStatus.Text.Contains($"发现新版本 {latest}") && UpdateStatus.Text.Contains("便携版"), "new version and portable explanation");
+        Require(UpdateDetails.Visibility == Visibility.Visible && UpdateNotes.Text == notes, "release notes");
+        Require(UpdateReleaseLink.NavigateUri.AbsoluteUri == repository + $"tag/v{latest}" &&
+            InstallUpdateButton.Visibility == Visibility.Collapsed, "release link and portable install guard");
+
+        using var unavailable = new UpdateTestHandler();
+        using var unavailableHttp = new HttpClient(unavailable);
+        unavailable.Response.SetResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        await CheckForUpdatesAsync(automatic: false, new UpdateService(unavailableHttp)).WaitAsync(token);
+        Require(CheckUpdateButton.IsEnabled && UpdateStatus.Text.Contains("HTTP 503"), "recoverable network failure");
+    }
+
+    private static void Require(bool condition, string expectation)
+    {
+        if (!condition) throw new InvalidOperationException("Update settings check failed: " + expectation);
+    }
+
+    private sealed class UpdateTestHandler : HttpMessageHandler
+    {
+        internal readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource<HttpResponseMessage> Response = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal int RequestCount;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Interlocked.Increment(ref RequestCount);
+            Started.TrySetResult();
+            return Response.Task.WaitAsync(token);
         }
     }
 }

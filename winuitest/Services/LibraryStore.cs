@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using winuitest.Models;
 
 namespace winuitest.Services;
@@ -24,6 +26,45 @@ public sealed class LibraryStore
 
     public event EventHandler? Changed;
     public string? LastSaveError { get; private set; }
+
+    public bool AutomaticallyCheckForUpdates
+    {
+        get => _data.AutomaticallyCheckForUpdates;
+        set
+        {
+            if (_data.AutomaticallyCheckForUpdates == value) return;
+            _data.AutomaticallyCheckForUpdates = value;
+            Save();
+        }
+    }
+
+    // Keep the update throttle independent of playback saves and isolated with the profile.
+    internal async Task<bool> RecordUpdateCheckAsync(bool automatic, DateTimeOffset now, CancellationToken token)
+    {
+        var folder = Path.GetDirectoryName(_path)!;
+        var stamp = Path.Combine(folder, "last-update-check.txt");
+        var pending = stamp + "." + Guid.NewGuid().ToString("N");
+        try
+        {
+            if (automatic && File.Exists(stamp) &&
+                DateTimeOffset.TryParseExact(await File.ReadAllTextAsync(stamp, token).ConfigureAwait(false),
+                    "O", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var last) &&
+                now >= last && now - last < TimeSpan.FromHours(24))
+                return false;
+            Directory.CreateDirectory(folder);
+            await File.WriteAllTextAsync(pending, now.ToString("O"), token).ConfigureAwait(false);
+            File.Move(pending, stamp, overwrite: true);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        finally
+        {
+            try { File.Delete(pending); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return true;
+    }
 
     public IReadOnlyList<Track> Favorites => _data.Favorites.AsReadOnly();
     public IReadOnlyList<Track> Recent => _data.Recent.AsReadOnly();
@@ -320,6 +361,7 @@ public sealed class LibraryStore
         public string AudioOutputDeviceId { get; set; } = string.Empty;
         public bool ShowLyricTranslation { get; set; } = true;
         public bool ShowLyricRomanization { get; set; } = true;
+        public bool AutomaticallyCheckForUpdates { get; set; } = true;
         public PlaybackSessionSnapshot LastSession { get; set; } = new();
         public Dictionary<long, int> LyricOffsetsMs { get; set; } = new();
     }

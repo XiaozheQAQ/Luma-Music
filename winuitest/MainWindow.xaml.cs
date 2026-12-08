@@ -71,6 +71,7 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Luma.ico"));
         _motion = new MotionCoordinator(_uiSettings);
         InitializeComponent();
+        InitializeUpdates();
         _motion.AttachPressFeedback(Root);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(StartupDragRegion);
@@ -794,6 +795,7 @@ public sealed partial class MainWindow : Window
     private void Window_Closed(object sender, WindowEventArgs args)
     {
         _closed = true;
+        DisposeUpdates();
         DisposeWindowChrome();
         _tray?.Dispose();
         _startupLifetime.Cancel();

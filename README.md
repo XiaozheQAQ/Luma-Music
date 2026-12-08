@@ -142,14 +142,23 @@ dotnet build .\winuitest\winuitest.csproj -p:Platform=x64 -p:MSBuildEnableWorklo
 
 ### EXE 安装包
 
-从 [GitHub Releases](https://github.com/XiaozheQAQ/netease-music-winui/releases/latest) 下载 Windows x64 EXE 并双击安装。EXE 内含完整的 MSI 和应用运行时，沿用 MSI 的安装、升级与卸载流程。
+Windows x64 EXE 可从本地 MSI 构建。EXE 内含完整的 MSI 和应用运行时，沿用 MSI 的安装、升级与卸载流程。公开下载以 [GitHub Releases](https://github.com/XiaozheQAQ/Luma-Music/releases/latest) 的资产列表为准。
 
 ```powershell
 pwsh -File .\scripts\package-msi.ps1
-pwsh -File .\scripts\package-exe.ps1 -Version 1.0.11
+$project = [xml](Get-Content .\winuitest\winuitest.csproj -Raw)
+pwsh -File .\scripts\package-exe.ps1 -Version $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
 ```
 
-输出为 `artifacts/setup/LumaMusic_1.0.11_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
+输出为 `artifacts/setup/LumaMusic_<version>_x64_Setup.exe`。打包脚本会校验内嵌的 MSI。
+
+### 应用更新
+
+启动并显示主窗口后，Luma Music 会在后台通过 GitHub 检查公开稳定版。同一资料目录的自动检查间隔为 24 小时。打开侧栏底部的「设置」，可在「应用更新」中关闭自动检查，或选择「检查更新」立即检查。发现新版时，这里会显示版本、发行说明和发行版链接。
+
+在 x64 Windows 上运行的当前用户 MSI 安装可在设置中选择「下载并安装」。确认后仍可继续播放或取消下载。应用核对发行资产的完整 SHA-256（优先使用 GitHub 资产 digest，缺少时使用同一发行版的 `SHA256SUMS.txt`），随后保存播放进度并退出，由 Windows Installer 打开升级向导。升级沿用每用户安装和既有数据目录。若安装取消或失败，可从开始菜单重新打开 Luma Music，按提示重试。失败提示会在有安装日志时显示其路径。
+
+便携版、MSIX 或其他架构请按原分发方式更新，版本与下载信息见 [GitHub Releases](https://github.com/XiaozheQAQ/Luma-Music/releases/latest)。当前 MSI 未签名，SHA-256 用于核对下载完整性，Windows 仍可能显示未知发布者提示。
 
 ### MSI 安装包
 
@@ -157,13 +166,13 @@ pwsh -File .\scripts\package-exe.ps1 -Version 1.0.11
 pwsh -File .\scripts\package-msi.ps1
 ```
 
-脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷，生成 `artifacts/msi/LumaMusic_1.0.11_x64.msi`。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
+脚本通过项目工具清单恢复固定版本的官方 WiX 4.0.6，复用非打包、自包含的 WinUI 发布载荷。MSI 以项目的 `Version` 命名与打包，例如 `artifacts/msi/LumaMusic_1.0.12_x64.msi`。脚本会核对已发布的 EXE 和 DLL 文件版本。已经发布和准备工具时可添加 `-SkipPublish -SkipToolRestore` 仅重新打包。
 
 可用 `-OutputPath` 将 MSI 输出到工作区之外；`-TestRootPath` 可将安装测试目录和日志放在指定磁盘，测试 MSI 会在验证后自动卸载：
 
 ```powershell
 pwsh -File .\scripts\package-msi.ps1 -OutputPath 'F:\LumaMusic-MSI-Test\artifacts\msi'
-pwsh -File .\scripts\test-msi.ps1 -PackagePath 'F:\LumaMusic-MSI-Test\artifacts\msi\LumaMusic_1.0.11_x64.msi' -TestRootPath 'F:\LumaMusic-MSI-Test\install-test' -RunInstallation
+pwsh -File .\scripts\test-msi.ps1 -PackagePath 'F:\LumaMusic-MSI-Test\artifacts\msi\LumaMusic_1.0.12_x64.msi' -TestRootPath 'F:\LumaMusic-MSI-Test\install-test' -RunInstallation
 ```
 
 双击 MSI 即可安装到当前用户的 `%LOCALAPPDATA%\Programs\Luma Music`，不要求导入签名证书。安装向导支持选择目录；开始菜单提供启动与卸载入口，也可从 Windows“设置 → 应用”卸载。安装包包含 .NET、Windows App SDK、Node.js 与音源依赖；卸载保留独立存放的收藏、历史和设置。

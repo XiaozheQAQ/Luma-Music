@@ -29,6 +29,7 @@ internal static class Program
             await VerifyParentTerminationAsync();
             await VerifyStartupDisposalAsync();
             LibraryChecks.Run();
+            await UpdateChecks.RunAsync();
             await TrackShareLinkChecks.RunAsync();
             LyricTimingChecks.Run();
             LyricGapChecks.Run();

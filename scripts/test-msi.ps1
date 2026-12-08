@@ -44,7 +44,11 @@ namespace LumaMsiChecks {
 '@
 }
 $repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
-if (-not $PackagePath) { $PackagePath = Join-Path $repoRoot 'artifacts\msi\LumaMusic_1.0.11_x64.msi' }
+if (-not $PackagePath) {
+    $project = [xml](Get-Content -LiteralPath (Join-Path $repoRoot 'winuitest\winuitest.csproj') -Raw)
+    $version = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+    $PackagePath = Join-Path $repoRoot "artifacts\msi\LumaMusic_${version}_x64.msi"
+}
 $PackagePath = (Resolve-Path -LiteralPath $PackagePath).Path
 $customTestRoot = -not [string]::IsNullOrWhiteSpace($TestRootPath)
 $workPath = if ($customTestRoot) { [IO.Path]::GetFullPath($TestRootPath) } else { Join-Path $repoRoot '.build\msi' }

@@ -10,6 +10,7 @@
     <Compile Include="../../winuitest/Services/NodeMusicHost.cs" Link="Product/NodeMusicHost.cs" />
     <Compile Include="../../winuitest/Services/NeteaseMusicClient.cs" Link="Product/NeteaseMusicClient.cs" />
     <Compile Include="../../winuitest/Services/LibraryStore.cs" Link="Product/LibraryStore.cs" />
+    <Compile Include="../../winuitest/Services/UpdateService.cs" Link="Product/UpdateService.cs" />
     <Compile Include="../../winuitest/Services/TrackShareLink.cs" Link="Product/TrackShareLink.cs" />
     <Compile Include="../../winuitest/Services/LyricTiming.cs" Link="Product/LyricTiming.cs" />
     <Compile Include="../../winuitest/Services/LyricGapTimeline.cs" Link="Product/LyricGapTimeline.cs" />

@@ -341,7 +341,27 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Luma Music 1.0" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource LumaTextTertiaryBrush}" /><Button Grid.Column="1" Click="Shortcuts_Click" Content="键盘快捷键" CornerRadius="8" /></Grid>
+                            <Border Style="{StaticResource SettingsTile}">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="应用更新" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="UpdateVersionText" FontSize="12" Foreground="{ThemeResource LumaTextSecondaryBrush}" />
+                                    <ToggleSwitch x:Name="AutomaticUpdateSwitch" Header="启动时自动检查更新" Toggled="AutomaticUpdateSwitch_Toggled" />
+                                    <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                    <StackPanel x:Name="UpdateDetails" Spacing="6" Visibility="Collapsed">
+                                        <TextBlock Text="发行说明" FontWeight="SemiBold" />
+                                        <ScrollViewer MaxHeight="200" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                            <TextBlock x:Name="UpdateNotes" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button x:Name="CheckUpdateButton" Content="检查更新" Click="CheckUpdate_Click" CornerRadius="8" />
+                                        <Button x:Name="InstallUpdateButton" Content="下载并安装" Click="InstallUpdate_Click" CornerRadius="8" Visibility="Collapsed" />
+                                        <Button x:Name="CancelUpdateButton" Content="取消下载" Click="CancelUpdate_Click" CornerRadius="8" Visibility="Collapsed" />
+                                    </StackPanel>
+                                    <HyperlinkButton x:Name="UpdateReleaseLink" Content="在 GitHub 查看发行版" />
+                                </StackPanel>
+                            </Border>
+                            <Button Click="Shortcuts_Click" Content="键盘快捷键" HorizontalAlignment="Right" CornerRadius="8" />
                         </StackPanel>
                     </ScrollViewer>
                     <controls:LoadingSkeleton x:Name="PageSkeleton" Visibility="Collapsed" ContentInset="0,0,0,24" Margin="36,0,36,20" />

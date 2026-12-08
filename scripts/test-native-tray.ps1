@@ -31,6 +31,7 @@ $second = @{ Id=12346; Title='下一首 · 静音音轨'; Artist='Luma Music'; A
 @{ Theme=$(if ($Theme -eq 'Dark') { 2 } else { 1 }); Volume=0.01;
     LastSession=@{CurrentTrack=$first; Queue=@($first,$second); PositionMs=15000}
 } | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $profilePath 'library.json') -Encoding utf8
+[DateTimeOffset]::UtcNow.ToString('O') | Set-Content -LiteralPath (Join-Path $profilePath 'last-update-check.txt') -NoNewline
 
 $keys = @('LUMA_DATA_DIRECTORY','LUMA_STARTUP_TRACE','LUMA_STARTUP_DIAGNOSTIC','LUMA_NATIVE_CHECK_REPORT')
 $previous = @{}

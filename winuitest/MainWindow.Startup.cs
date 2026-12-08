@@ -89,6 +89,7 @@ public sealed partial class MainWindow
         UpdateResponsiveLayout();
         UpdateCaptionInset();
         TraceStartup("shell-visible");
+        _ = CheckForUpdatesAfterStartupAsync();
         if (_player.CurrentTrack is { } track) _ = LoadLyricsAsync(track.Id);
     }
 
